@@ -1,0 +1,490 @@
+<!doctype html>
+<!-- Generate the standalone viewer with node scripts/build-lyrics-preview.cjs. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presence Lyrics · Efekt önizlemesi</title>
+<style>
+/* LYRICS_STYLES */
+
+:root {
+    color-scheme: dark;
+    --ink: #f7f5ff;
+    --muted: #a7acc1;
+    --edge: #2b3345;
+    --surface: #151a26;
+    --home-primary: #d3c2ff;
+    font: 16px/1.45 system-ui, sans-serif;
+    background: #0c1019;
+    color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 290px; }
+main { max-width: 1050px; margin-inline: auto; padding: clamp(20px, 6vw, 64px) clamp(14px, 4vw, 32px) 70px; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--home-primary); outline-offset: 3px; }
+.intro { margin-block-end: 26px; }
+.context { color: #d5c3fa; font-size: .84rem; font-weight: 650; margin: 0 0 4px; }
+h1 { font-size: clamp(2rem, 7vw, 4.1rem); letter-spacing: -.065em; line-height: 1.02; margin: 0; }
+.intro > p:last-child { color: var(--muted); margin-block: 12px 0; }
+.flow {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr);
+    gap: min(5vw, 28px);
+    align-items: center;
+    background: radial-gradient(ellipse at 85% 0%, #242240, transparent 73%), var(--surface);
+    padding: clamp(16px, 3vw, 25px);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    margin-block-end: 28px;
+}
+.flow h2 { font-size: 1.1rem; margin: 0 0 5px; }
+.flow p { color: var(--muted); margin: 0 0 12px; font-size: .85rem; }
+.timed-demo.panel { height: auto; display: block; min-width: 0; }
+.timed-demo.panel::before { content: none; }
+.timed-demo .line { padding-block: 3px; min-height: 1.6em; }
+.timed-demo .line .word { overflow-wrap: anywhere; }
+.timed-demo .line[aria-current="true"] { opacity: 1; }
+.controls-bar {
+    display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 10px;
+    position: sticky; z-index: 4; inset-block-start: 0; background: #0c1019;
+    padding-block: 6px; margin-block-end: 6px;
+}
+.control-group { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 650; }
+.control-group.finder { flex: 1 1 220px; }
+.control-group input, .control-group select, .pill {
+    min-height: 42px;
+    min-width: 0;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: .9rem;
+}
+.control-group input::placeholder { color: #a0a7bd; }
+.control-group select { padding-inline-end: 26px; }
+.pill { font-weight: 650; }
+.pill:hover { background: #242d40; }
+.pill.primary { background: #d7c6ff; color: #201338; border-color: transparent; }
+.pill.primary:hover { background: #e5d8ff; }
+.pill:disabled { cursor: default; opacity: .5; }
+.scope { display: flex; align-items: center; gap: 7px; font-size: .85rem; color: #e1e4ec; min-height: 42px; }
+.scope input { margin: 0; accent-color: #c8aaff; width: 16px; height: 16px; }
+.summary { color: var(--muted); font-size: .85rem; margin: 0 0 7px; min-height: 1.4em; }
+.frame { border: 1px solid var(--edge); background: #101521; border-radius: 13px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+th, td { padding: 12px clamp(8px, 2vw, 17px); text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+thead th { background: #1a2030; color: #d6d9e7; font-size: .78rem; font-weight: 650; }
+thead th:first-child { border-start-start-radius: 12px; width: 26%; }
+thead th:last-child { border-start-end-radius: 12px; width: 16%; }
+tbody tr > * { border-block-start: 1px solid #232b3a; }
+tbody tr:nth-child(even) { background: #131925; }
+tbody tr { scroll-margin-block-start: 150px; }
+tbody tr[data-playing="true"] { background: #201d32; }
+tbody tr:last-child th:first-child { border-end-start-radius: 12px; }
+tbody tr:last-child td:last-child { border-end-end-radius: 12px; }
+.theme-title { display: block; color: #e6e1f0; font-weight: 600; font-size: .9rem; }
+.motion-id { color: var(--muted); font-size: .8rem; }
+.wordCell { font-size: clamp(1rem, 1.2vw + .75rem, 1.37rem); font-weight: 650; line-height: 1.2; }
+.wordCell .effectWord { color: var(--ink); white-space: normal; max-width: 100%; min-height: 28px; text-align: start; }
+.wordCell .effectText { overflow-wrap: anywhere; }
+.wordCell .effectWord[data-word-preview="true"] { z-index: 1; }
+.wordCell .staticEmphasis { position: relative; }
+.alternate { margin-block-start: 6px; color: var(--muted); font-size: .75rem; cursor: pointer; font-weight: 510; }
+.alternate summary:hover { color: var(--ink); }
+.alternate .effectWord { font-size: .92rem; margin: 3px 8px 2px 0; }
+.absent { color: #7f879d; }
+.empty { color: var(--muted); padding: 14px 16px; margin: 0; }
+@media (max-width: 570px) {
+    .flow { grid-template-columns: 1fr; gap: 13px; }
+    .timed-demo .line { line-height: 1.3; }
+    .control-group.finder { flex-basis: 100%; }
+    th, td { padding: 9px 6px; }
+    thead th:first-child { width: 24%; }
+    thead th:last-child { width: 18%; }
+    .motion-id, .theme-title { font-size: .74rem; }
+    .alternate .effectWord { font-size: .8rem; }
+}
+</style>
+</head>
+<body>
+<main>
+    <header class="intro">
+        <p class="context">Presence Lyrics</p>
+        <h1>Söz efektleri</h1>
+        <p>Efekti görmek için Türkçe veya İngilizce örneğe bas. Aynı sözcüğe tekrar basarak yeniden oynatabilirsin.</p>
+    </header>
+    <section class="flow" aria-labelledby="flow-title">
+        <div>
+            <h2 id="flow-title">Oynatma akışı</h2>
+            <p>Kısa <i lang="en">ride</i> 230 ms · Uzatılan <i>üşüyoruuum</i> 1,35 sn.</p>
+            <button type="button" class="pill" id="demo" aria-pressed="false">Örneği oynat</button>
+        </div>
+        <div class="timed-demo panel" id="timed-demo" aria-label="Zamanlamalı örnek sözler"></div>
+    </section>
+    <section aria-label="Efekt tablosu">
+        <div class="controls-bar">
+            <label class="control-group finder" for="filter">Kelime veya tema
+                <input type="search" id="filter" placeholder="Ör. gönüllerimizden" autocomplete="off">
+            </label>
+            <label class="control-group" for="motion">Hareket
+                <select id="motion"><option value="">Tümü</option></select>
+            </label>
+            <label class="scope" hidden><input type="checkbox" id="expanded"> Yeni temalar</label>
+            <button type="button" class="pill primary" id="sequence" aria-pressed="false">Sırayla oynat</button>
+        </div>
+        <p class="summary" id="summary" role="status"></p>
+        <div class="frame">
+            <table id="catalog" aria-label="Etkileşimli söz efektleri">
+                <thead><tr><th scope="col">Tema</th><th scope="col">Türkçe</th><th scope="col">English</th><th scope="col">Hareket</th></tr></thead>
+                <tbody id="results"></tbody>
+            </table>
+            <p class="empty" id="empty" hidden>Bu aramaya uyan efekt yok.</p>
+        </div>
+    </section>
+    <noscript>Efektleri oynatmak için JavaScript etkin olmalı.</noscript>
+</main>
+<script>
+/* PREVIEW_DATA */
+
+const loaded = new Map();
+function lyricsModule(name) {
+    if (loaded.has(name)) return loaded.get(name);
+    const exports = {};
+    loaded.set(name, exports);
+    lyricSources[name](exports, dependency => lyricsModule(dependency.slice(2)));
+    return exports;
+}
+const { getPlainLyricEmphasis, prepareLyricEmphasis, getLyricTheme } = lyricsModule("lyricEmphasis");
+const results = document.querySelector("#results");
+const filter = document.querySelector("#filter");
+const motion = document.querySelector("#motion");
+const expanded = document.querySelector("#expanded");
+const summary = document.querySelector("#summary");
+const sequenceButton = document.querySelector("#sequence");
+const stage = document.querySelector("#timed-demo");
+const demoButton = document.querySelector("#demo");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const toSearch = value => value.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+const motionLabels = {
+    converge: "Yakınlaşma", split: "Ayrılma", interrupted: "Kesilme", wave: "Dalga", pulse: "Nabız",
+    beat: "Vuruş", trace: "İz", contract: "Daralma", ripple: "Halka dalgası", sweep: "Yatay geçiş",
+    scan: "Işık taraması", orbit: "Yörünge", spin: "Dönüş", steady: "Sabit ışık", frame: "Çerçeve",
+    mirage: "Serap", fade: "Sönüş", knot: "Düğümlenme", unravel: "Çözülme", flutter: "Süzülme",
+    hinge: "Açılma", envelope: "Zarf", steps: "Adım", drop: "Damla", glimmer: "Pırıltı", ink: "Mürekkep",
+    numeral: "Rakam", radiance: "Işık halkası", flame: "Alev", frost: "Kırağı", footsteps: "Ayak izleri",
+    headlights: "Far izi", lift: "Yükseliş", crescent: "Hilal", gloss: "Parlama", halo: "Hale", embers: "Korlar",
+    shards: "Kırılan parçalar", submerge: "Batış ve kabarcık", electric: "Elektrik", rebirth: "Küllerden yükseliş",
+    sprout: "Filizlenme", pluck: "Tel titreşimi", iris: "İris", facets: "Dönen disko topu",
+    interference: "Parazit", gravity: "Yerçekimi", spiral: "Sarmal", stitch: "Dikiş", terrain: "Ufuk çizgisi",
+    riverFlow: "Nehir akışı",
+};
+const motionName = style => motionLabels[style.motion] ?? style.motion ?? "Varsayılan";
+const node = (tag, className = "", value = "") => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (value) element.textContent = value;
+    return element;
+};
+
+function setTheme(element, { colors, symbols, direction, middle, motion }) {
+    if (motion) element.dataset.symbolMotion = motion;
+    element.style.setProperty("--meaning-start", colors[0]);
+    element.style.setProperty("--meaning-end", colors[1]);
+    if (middle) element.style.setProperty("--meaning-middle", middle);
+    element.style.setProperty("--meaning-symbol-first", JSON.stringify(symbols[0]));
+    element.style.setProperty("--meaning-symbol-second", JSON.stringify(symbols[1]));
+    element.style.setProperty("--meaning-direction", direction);
+}
+
+function symbols() {
+    const element = node("span", "emphasisSymbols");
+    element.setAttribute("aria-hidden", "true");
+    return element;
+}
+
+function sampleButton(word, entry) {
+    const outer = node("span", "staticEmphasis");
+    const button = node("button", "effectWord");
+    button.type = "button";
+    button.dataset.lyricEffect = word;
+    button.setAttribute("aria-label", word + " efektini oynat");
+    button.style.setProperty("--word-preview-time", timing.wordPreviewTime + "ms");
+    button.append(node("span", "effectText", word), symbols());
+    setTheme(outer, entry.style);
+    outer.append(button);
+    return outer;
+}
+
+function alternatives(words, entry) {
+    const details = node("details", "alternate");
+    details.append(node("summary", "", words.length + " biçim"));
+    const body = node("div");
+    body.append(...words.map(word => sampleButton(word, entry)));
+    details.append(body);
+    return details;
+}
+
+function sampleCell(samples, entry, language) {
+    const cell = node("td", "wordCell");
+    if (language) cell.lang = language;
+    if (!samples.length) {
+        const missing = node("span", "absent", "—");
+        missing.setAttribute("aria-label", "Bu dilde örnek yok");
+        cell.append(missing);
+    } else {
+        const sample = sampleButton(samples[0], entry);
+        sample.querySelector("button").dataset.primaryExample = "true";
+        cell.append(sample);
+    }
+    if (samples.length > 1) cell.append(alternatives(samples.slice(1), entry));
+    return cell;
+}
+
+const rows = catalog.map(entry => {
+    const row = node("tr");
+    row.dataset.theme = entry.theme;
+    const title = node("th");
+    title.scope = "row";
+    title.append(node("span", "theme-title", entry.theme.replace(/([a-z])([A-Z])/g, "$1 $2").toLocaleLowerCase("en")));
+    const manual = !entry.tr.length && !entry.en.length;
+    const tr = sampleCell(entry.tr, entry, "tr");
+    const en = sampleCell(manual ? entry.other.slice(0, 1) : entry.en, entry, manual ? "" : "en");
+    const variants = manual ? entry.other.slice(1) : entry.other;
+    if (variants.length) title.append(alternatives(variants, entry));
+    row.append(title, tr, en, node("td", "motion-id", motionName(entry.style)));
+    results.append(row);
+    return {
+        entry,
+        row,
+        search: toSearch([entry.theme, title.textContent, entry.style.motion, motionName(entry.style), ...entry.tr, ...entry.en, ...entry.other].join(" ")),
+    };
+});
+
+for (const name of [...new Set(catalog.map(entry => motionName(entry.style)))].sort((a, b) => a.localeCompare(b, "tr"))) {
+    motion.add(new Option(name, name));
+}
+expanded.closest("label").hidden = !catalog.some(entry => entry.expanded);
+
+let preview;
+let previewTimer;
+let sequenceTimer;
+let sequence;
+let visibleRows = [];
+function clearPreview() {
+    window.clearTimeout(previewTimer);
+    if (!preview) return;
+    delete preview.dataset.wordPreview;
+    delete preview.closest("tr").dataset.playing;
+    preview = undefined;
+}
+
+function replay(button) {
+    const repeat = preview === button;
+    clearPreview();
+    if (repeat) void button.offsetWidth;
+    preview = button;
+    button.dataset.wordPreview = "true";
+    button.closest("tr").dataset.playing = "true";
+    previewTimer = window.setTimeout(clearPreview, timing.wordPreviewTime);
+}
+
+function stopSequence() {
+    window.clearTimeout(sequenceTimer);
+    sequence = undefined;
+    sequenceButton.textContent = "Sırayla oynat";
+    sequenceButton.setAttribute("aria-pressed", "false");
+}
+
+function showNext() {
+    const row = sequence.next().value;
+    if (!row) {
+        stopSequence();
+        return;
+    }
+    row.scrollIntoView({ block: "nearest" });
+    replay(row.querySelector("[data-primary-example]"));
+    sequenceTimer = window.setTimeout(showNext, timing.wordPreviewTime + 200);
+}
+
+function updateFilter() {
+    stopSequence();
+    clearPreview();
+    const value = filter.value.trim();
+    const search = toSearch(value);
+    const exact = new Set(value ? getPlainLyricEmphasis(value).map(cue => cue.theme) : []);
+    visibleRows = [];
+    for (const { entry, row, search: searchable } of rows) {
+        const show = (!expanded.checked || entry.expanded)
+            && (!motion.value || motion.value === motionName(entry.style))
+            && (!search || searchable.includes(search) || exact.has(entry.theme));
+        row.hidden = !show;
+        if (show) visibleRows.push(row);
+    }
+    sequenceButton.disabled = visibleRows.length === 0;
+    summary.textContent = visibleRows.length + " / " + rows.length + " tema";
+    document.querySelector("#empty").hidden = visibleRows.length > 0;
+}
+
+results.addEventListener("click", event => {
+    const button = event.target.closest("button[data-lyric-effect]");
+    if (!button) return;
+    stopSequence();
+    stopDemo();
+    replay(button);
+});
+sequenceButton.addEventListener("click", () => {
+    if (sequence) {
+        stopSequence();
+        clearPreview();
+        return;
+    }
+    stopDemo();
+    sequence = visibleRows.values();
+    sequenceButton.textContent = "Durdur";
+    sequenceButton.setAttribute("aria-pressed", "true");
+    showNext();
+});
+filter.addEventListener("input", updateFilter);
+motion.addEventListener("change", updateFilter);
+expanded.addEventListener("change", updateFilter);
+
+const samples = [
+    [["Ride ", 0, 230], ["into ", 260, 570], ["moonlight", 600, 1420]],
+    [["Çok ", 1640, 1980], ["üşüyoruuum", 2020, 3370]],
+];
+const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+function renderSungWord(word, ending) {
+    const wordNode = node("span", "word", word.text);
+    wordNode.style.setProperty("--word-start", word.startMs);
+    wordNode.style.setProperty("--word-length", Math.max(1, word.endMs - word.startMs));
+    if (word.endMs !== ending.endMs || word.endMs - word.startMs < 550) return wordNode;
+    const held = node("span", "accentWord");
+    held.dataset.heldEnding = "true";
+    held.setAttribute("aria-hidden", "true");
+    held.style.cssText = wordNode.style.cssText;
+    const letters = segmenter ? Array.from(segmenter.segment(word.text), part => part.segment) : [word.text];
+    held.style.setProperty("--letter-count", letters.length);
+    letters.forEach((letter, index) => {
+        const span = node("span", "letter", letter);
+        span.style.setProperty("--letter-index", index);
+        held.append(span);
+    });
+    return held;
+}
+
+const demo = samples.map(sample => {
+    const words = sample.map(([text, startMs, endMs]) => ({ text, startMs, endMs }));
+    const lastWord = words.at(-1);
+    const line = { text: words.map(word => word.text).join(""), startMs: words[0].startMs, endMs: lastWord.endMs, words };
+    const row = node("div", "line");
+    row.setAttribute("aria-label", line.text);
+    const cues = [];
+    for (const piece of prepareLyricEmphasis(line).pieces) {
+        const rendered = piece.words.map(word => renderSungWord(word, lastWord));
+        if (!piece.emphasis) {
+            row.append(...rendered);
+            continue;
+        }
+        const theme = piece.emphasis;
+        const layer = node("span", "emphasis");
+        layer.dataset.emphasisTheme = theme.theme;
+        setTheme(layer, getLyricTheme(theme));
+        layer.append(symbols(), ...rendered);
+        row.append(layer);
+        cues.push({ ...theme, layer });
+    }
+    stage.append(row);
+    return { line, row, cues };
+});
+
+let demoFrame;
+let activeLayer;
+let activeDemo;
+let demoStart;
+let lastBurst;
+
+function clearCue() {
+    if (!activeLayer) return;
+    delete activeLayer.dataset.emphasisActive;
+    delete activeLayer.dataset.emphasisBurst;
+    activeLayer = undefined;
+}
+
+function stopDemo() {
+    if (demoFrame === undefined) return;
+    window.cancelAnimationFrame(demoFrame);
+    demoFrame = undefined;
+    clearCue();
+    activeDemo?.row.removeAttribute("aria-current");
+    activeDemo = undefined;
+    demoButton.textContent = "Örneği oynat";
+    demoButton.setAttribute("aria-pressed", "false");
+}
+
+function playDemo(now) {
+    demoStart ??= now;
+    const elapsed = now - demoStart;
+    if (elapsed > demo.at(-1).line.endMs + 150) {
+        stopDemo();
+        return;
+    }
+    const current = demo.find(({ line }) => line.startMs <= elapsed && elapsed < line.endMs);
+    if (current !== activeDemo) {
+        activeDemo?.row.removeAttribute("aria-current");
+        activeDemo = current;
+        activeDemo?.row.setAttribute("aria-current", "true");
+    }
+    activeDemo?.row.style.setProperty("--lyric-ms", elapsed);
+    const cue = current?.cues.find(cue => cue.automatic && cue.startMs <= elapsed && elapsed < cue.endMs);
+    if (cue?.layer !== activeLayer) {
+        clearCue();
+        if (cue) {
+            activeLayer = cue.layer;
+            const remaining = cue.endMs - elapsed;
+            activeLayer.style.setProperty("--meaning-onset-time", Math.min(185, remaining * .48) + "ms");
+            activeLayer.dataset.emphasisActive = "true";
+            if (!reducedMotion.matches && remaining >= timing.minimumBurstMs
+                && elapsed - cue.startMs < 140 && elapsed - lastBurst >= timing.minimumBurstSpacingMs) {
+                lastBurst = elapsed;
+                activeLayer.style.setProperty("--meaning-burst-time", Math.min(740, remaining * .94) + "ms");
+                activeLayer.dataset.emphasisBurst = "true";
+            }
+        }
+    }
+    demoFrame = window.requestAnimationFrame(playDemo);
+}
+
+demoButton.addEventListener("click", () => {
+    if (demoFrame !== undefined) {
+        stopDemo();
+        return;
+    }
+    stopSequence();
+    clearPreview();
+    demoStart = undefined;
+    lastBurst = -Infinity;
+    demoButton.textContent = "Örneği durdur";
+    demoButton.setAttribute("aria-pressed", "true");
+    demoFrame = window.requestAnimationFrame(playDemo);
+});
+function stopPreviews() {
+    stopDemo();
+    stopSequence();
+    clearPreview();
+}
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopPreviews();
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") stopPreviews();
+});
+updateFilter();
+</script>
+</body>
+</html>

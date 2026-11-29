@@ -195,11 +195,15 @@
 }
 
 .line[aria-current="true"] .letter {
-    --fill: clamp(0%, calc((var(--word-progress) * var(--letter-count) - var(--letter-index)) * 100%), 100%);
+    --fill: clamp(0%, calc((var(--sung-progress, var(--word-progress)) * var(--letter-count) - var(--letter-index)) * 100%), 100%);
     --phase: clamp(0, calc(var(--word-progress) * 1.28 - var(--letter-index) / var(--letter-count) * 0.35), 1);
     --lift: sin(calc(var(--phase) * pi));
     transform: translateY(calc(var(--lift) * -0.045em)) scale(calc(1 + var(--lift) * 0.12));
     filter: drop-shadow(0 0 calc(var(--lift) * 0.32em) color-mix(in srgb, var(--home-primary, #aecfff) 72%, #fff));
+}
+
+.line[aria-current="true"] .accentWord[data-held-ending="true"] {
+    --sung-progress: calc(var(--word-progress) + var(--word-progress) * (1 - var(--word-progress)) * 0.42);
 }
 
 .emphasis {
@@ -222,7 +226,7 @@
 
 .line[aria-current="true"] .emphasis[data-emphasis-active="true"] {
     --lyrics-emphasis-level: 1;
-    transition-duration: clamp(60ms, calc(var(--meaning-burst-time) * 0.48), 245ms);
+    transition-duration: var(--meaning-onset-time, 120ms);
     transition-timing-function: cubic-bezier(0.2, 0.7, 0.26, 1);
 }
 
@@ -240,8 +244,7 @@
     --meaning-lit-end: var(--meaning-end);
 }
 
-.staticEmphasis,
-.line[aria-current="true"] .emphasisText[data-word-timed="false"] {
+:where(.staticEmphasis, .line[aria-current="true"] .emphasisText[data-word-timed="false"]) .effectText {
     background-image: linear-gradient(112deg, var(--meaning-lit-start) 10%, var(--meaning-lit-middle), var(--meaning-lit-end) 92%);
     background-clip: text;
     color: transparent;
@@ -283,21 +286,18 @@
 .effectWord[data-word-preview="true"] {
     --meaning-burst-time: var(--word-preview-time);
     --preview-base: var(--home-primary, #fff);
+    --preview-gradient: linear-gradient(112deg,
+        color-mix(in oklab, var(--preview-base), var(--meaning-start) calc(var(--lyrics-emphasis-level) * 100%)),
+        color-mix(in oklab, var(--preview-base), var(--meaning-midpoint) calc(var(--lyrics-emphasis-level) * 100%)),
+        color-mix(in oklab, var(--preview-base), var(--meaning-end) calc(var(--lyrics-emphasis-level) * 100%)));
     animation: lyric-word-preview var(--word-preview-time) ease-out both;
 
-    .effectText {
-        background-image: linear-gradient(112deg,
-            color-mix(in oklab, var(--preview-base), var(--meaning-start) calc(var(--lyrics-emphasis-level) * 100%)),
-            color-mix(in oklab, var(--preview-base), var(--meaning-midpoint) calc(var(--lyrics-emphasis-level) * 100%)),
-            color-mix(in oklab, var(--preview-base), var(--meaning-end) calc(var(--lyrics-emphasis-level) * 100%)));
+    .effectText,
+    .effectText :is(.word, .letter) {
+        background-image: var(--preview-gradient);
         background-clip: text;
         color: transparent;
         text-shadow: none;
-    }
-
-    .effectText :is(.word, .letter, .accentWord) {
-        color: inherit;
-        background: none;
         filter: none;
     }
 }
@@ -318,6 +318,7 @@
     inset-inline-start: 55%;
     inset-block-start: 38%;
     pointer-events: none;
+    scale: 1.25;
 
     &::before, &::after {
         position: absolute;
@@ -329,7 +330,77 @@
     }
 }
 
-:where(.panel:not([data-word-preview="true"]) .line[aria-current="true"] .emphasis[data-emphasis-active="true"],
+[data-symbol-motion="riverFlow"] .emphasisSymbols {
+    inset-inline: -0.48em;
+    inset-block-start: 76%;
+    max-inline-size: 8em;
+    block-size: 0.92em;
+    margin-inline: auto;
+    overflow: hidden;
+    scale: none;
+    mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+
+    &::before, &::after {
+        inset-inline-start: 0;
+        width: 100%;
+        height: 0.78em;
+        animation-name: lyric-river-flow;
+    }
+
+    &::before {
+        --river-y: 0.08em;
+        background: linear-gradient(180deg, var(--meaning-start) 18%, var(--meaning-midpoint) 46%, var(--meaning-end) 82%);
+        clip-path: polygon(0 48%, 12% 30%, 24% 33%, 37% 51%, 48% 59%, 64% 44%, 78% 25%, 90% 32%, 100% 46%,
+            100% 73%, 88% 66%, 76% 57%, 64% 67%, 48% 86%, 34% 77%, 20% 60%, 9% 62%, 0 78%);
+    }
+
+    &::after {
+        --river-y: 0.27em;
+        background: radial-gradient(ellipse at 56% 48%, var(--meaning-start) 3%, transparent 36%)
+            0 0 / 0.84em 0.43em repeat-x;
+    }
+}
+
+@keyframes lyric-river-flow {
+    0% { opacity: 0; transform: translate(-82%, var(--river-y)) scaleX(0.76); }
+    27% { opacity: 0.92; }
+    57% { opacity: 0.84; transform: translate(6%, calc(var(--river-y) - 0.19em)) scaleX(1); }
+    100% { opacity: 0; transform: translate(86%, calc(var(--river-y) - 0.05em)) scaleX(0.86); }
+}
+
+[data-symbol-motion="envelope"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    width: 1.1em;
+    height: 0.74em;
+    z-index: 1;
+    opacity: 0;
+    filter: drop-shadow(0 0 0.16em var(--meaning-end));
+
+    &::before, &::after {
+        content: "";
+        inset: 0;
+        box-sizing: border-box;
+        opacity: 1;
+    }
+
+    &::before {
+        border: 1px solid var(--meaning-start);
+        border-radius: 0.16em;
+        background:
+            linear-gradient(to top right, transparent 48%, var(--meaning-start) 50%, transparent 52%) left bottom / 50% 56% no-repeat,
+            linear-gradient(to top left, transparent 48%, var(--meaning-start) 50%, transparent 52%) right bottom / 50% 56% no-repeat,
+            linear-gradient(145deg, var(--meaning-end), color-mix(in oklab, var(--meaning-end) 65%, #1f192a));
+    }
+
+    &::after {
+        height: 63%;
+        background: var(--meaning-start);
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+}
+
+:where(.panel:not([data-word-preview="true"]) .line[aria-current="true"] .emphasis[data-emphasis-burst="true"],
     .effectWord[data-word-preview="true"]) > .emphasisSymbols {
     &::before {
         content: var(--meaning-symbol-first);
@@ -348,6 +419,12 @@
         animation: lyric-symbol calc(var(--meaning-burst-time) * 0.86) cubic-bezier(0.16, 0.76, 0.26, 1)
             min(55ms, calc(var(--meaning-burst-time) * 0.14)) both;
     }
+
+    [data-symbol-motion="envelope"] & {
+        animation: lyric-envelope var(--meaning-burst-time) ease-out both;
+        &::before { animation: none; }
+        &::after { animation: lyric-envelope-flap var(--meaning-burst-time) ease-in-out both; }
+    }
 }
 
 @keyframes lyric-symbol {
@@ -357,9 +434,67 @@
     100% { opacity: 0; transform: translate(var(--travel-x), var(--travel-y)) rotate(var(--turn)) scale(0.78); }
 }
 
+[data-symbol-motion="numeral"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    z-index: 1;
+
+    &::before {
+        color: var(--meaning-start);
+        font-size: 1em;
+        font-variant-numeric: tabular-nums;
+        animation-name: lyric-numeral;
+    }
+
+    &::after { display: none; }
+}
+
+@keyframes lyric-numeral {
+    0% { opacity: 0; transform: translate(-50%, -35%) scale(0.35); }
+    34% { opacity: 1; transform: translate(-50%, -110%) scale(1.04); }
+    69% { opacity: 0.92; transform: translate(-50%, -142%) scale(0.94); }
+    100% { opacity: 0; transform: translate(-50%, -193%) scale(0.78); }
+}
+
 [data-symbol-motion] .emphasisSymbols {
     // Empty glyphs let the ring, beam and frame use the pseudo-element as a CSS shape.
     &::before, &::after { transform-origin: center; }
+}
+
+[data-symbol-motion="envelope"] .emphasisSymbols::after { transform-origin: center top; }
+
+[data-symbol-motion="radiance"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 10%;
+    z-index: 1;
+
+    &::before {
+        font-size: 0.84em;
+        animation-name: lyric-radiance-star;
+    }
+
+    &::after {
+        box-sizing: border-box;
+        width: 1.6em;
+        height: 0.42em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        box-shadow: 0 0 0.3em var(--meaning-start);
+        animation-name: lyric-radiance-ring;
+    }
+}
+
+@keyframes lyric-radiance-star {
+    from { opacity: 0; transform: translate(-50%, -30%) rotate(-28deg) scale(0.35); }
+    38% { opacity: 1; transform: translate(-50%, -104%) rotate(0deg) scale(1.05); }
+    67% { opacity: 0.9; }
+    to { opacity: 0; transform: translate(-50%, -170%) rotate(16deg) scale(0.72); }
+}
+
+@keyframes lyric-radiance-ring {
+    from { opacity: 0; transform: translate(-50%, -52%) scale(0.35); }
+    31% { opacity: 0.88; }
+    to { opacity: 0; transform: translate(-50%, -120%) scale(1.65); }
 }
 
 [data-symbol-motion="converge"] .emphasisSymbols {
@@ -446,7 +581,7 @@
 }
 
 :where(.panel:not([data-word-preview="true"]) .line[aria-current="true"])
-    [data-symbol-motion="mirage"][data-emphasis-active="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"]),
+    [data-symbol-motion="mirage"][data-emphasis-burst="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"] .effectText),
 :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText {
     background-size: 112% 100%;
     animation: lyric-mirage-color var(--meaning-burst-time) ease-in-out both;
@@ -507,6 +642,621 @@
     animation-name: lyric-ripple;
 }
 
+[data-symbol-motion="flame"] .emphasisSymbols {
+    inset-inline-start: 50%;
+
+    &::before {
+        width: 0.54em;
+        height: 0.72em;
+        border-radius: 70% 45% 66% 42%;
+        background: radial-gradient(ellipse at 35% 72%, #fff7c7 10%, var(--meaning-midpoint) 44%, var(--meaning-end) 76%);
+        box-shadow: 0 0 0.53em var(--meaning-end);
+        transform-origin: 42% 80%;
+        animation-name: lyric-flame;
+    }
+
+    &::after {
+        width: 0.5em;
+        height: 0.14em;
+        border-radius: 50%;
+        background: var(--meaning-start);
+        box-shadow: 0 0 0.42em var(--meaning-end);
+        animation-name: lyric-candle-glow;
+    }
+}
+
+[data-symbol-motion="frost"] .emphasisSymbols {
+    inset-block-start: 30%;
+
+    &::before { font-size: 0.66em; animation-name: lyric-frost; }
+
+    &::after {
+        width: 1.12em;
+        height: 0.44em;
+        background: radial-gradient(circle at 27% 31%, currentColor 0 5%, transparent 8%),
+            radial-gradient(circle at 53% 72%, currentColor 0 6%, transparent 9%),
+            radial-gradient(circle at 73% 23%, var(--meaning-start) 0 5%, transparent 8%);
+        color: var(--meaning-end);
+        content: "";
+        animation-name: lyric-frost-dust;
+    }
+}
+
+[data-symbol-motion="footsteps"] .emphasisSymbols {
+    inset-block-start: 67%;
+    inset-inline-start: 46%;
+
+    &::before, &::after {
+        width: 0.47em;
+        height: 0.67em;
+        background: radial-gradient(ellipse at 50% 25%, currentColor 0 36%, transparent 42%) top / 100% 70% no-repeat,
+            radial-gradient(ellipse at 50% 67%, currentColor 0 37%, transparent 44%) bottom / 70% 45% no-repeat;
+        animation-name: lyric-footprint;
+    }
+
+    &::before { --step-x: -105%; --step-y: -22%; --step-tilt: 31deg; }
+    &::after {
+        --step-x: 47%; --step-y: -70%; --step-tilt: 39deg;
+        animation-duration: calc(var(--meaning-burst-time) * 0.72);
+        animation-delay: calc(var(--meaning-burst-time) * 0.25);
+    }
+}
+
+[data-symbol-motion="headlights"] .emphasisSymbols,
+[data-symbol-motion="gloss"] .emphasisSymbols {
+    inset-inline-start: 44%;
+
+    &::before {
+        width: 2.5em;
+        height: 0.36em;
+        border-radius: 50%;
+        background: linear-gradient(to right, transparent, currentColor 84%, var(--meaning-start) 91%, transparent);
+        animation-name: lyric-streak;
+    }
+
+    &::after {
+        width: 1.62em;
+        height: 0.2em;
+        border-radius: 50%;
+        background: linear-gradient(to right, transparent, currentColor 85%, transparent);
+        animation-name: lyric-streak;
+        --streak-y: 0.56em;
+    }
+}
+
+[data-symbol-motion="gloss"] .emphasisSymbols {
+    inset-block-start: 43%;
+
+    &::before {
+        width: 2.7em;
+        height: 0.22em;
+        background: linear-gradient(to right, transparent, var(--meaning-end) 45%, #fff9fe 72%, transparent);
+        transform-origin: left;
+    }
+
+    &::after {
+        width: auto;
+        height: auto;
+        background: none;
+        color: #fff5fb;
+        animation-name: lyric-gloss-star;
+    }
+}
+
+[data-symbol-motion="lift"] .emphasisSymbols {
+    inset-inline-start: 50%;
+
+    &::before {
+        content: "";
+        width: 0.75em;
+        height: 0.73em;
+        border-inline-start: 1px solid currentColor;
+        border-block-start: 1px solid currentColor;
+        border-radius: 0.13em 0 0;
+        animation-name: lyric-lift;
+    }
+
+    &::after { animation-name: lyric-gloss-star; }
+}
+
+[data-symbol-motion="crescent"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 36%;
+
+    &::before { font-size: 0.83em; animation-name: lyric-moon; }
+    &::after {
+        content: "";
+        width: 1.25em;
+        height: 0.58em;
+        border: 1px solid transparent;
+        border-block-end-color: currentColor;
+        border-radius: 50%;
+        animation-name: lyric-moon-orbit;
+    }
+}
+
+[data-symbol-motion="halo"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 25%;
+
+    &::before {
+        width: 1.25em;
+        height: 0.32em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        box-shadow: 0 0 0.5em var(--meaning-midpoint);
+        animation-name: lyric-halo;
+    }
+
+    &::after { animation-name: lyric-gloss-star; }
+}
+
+[data-symbol-motion="embers"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 67%;
+
+    &::before, &::after {
+        width: 0.84em;
+        height: 0.85em;
+        background: radial-gradient(circle at 23% 62%, currentColor 0 7%, transparent 11%),
+            radial-gradient(circle at 63% 23%, var(--meaning-midpoint) 0 9%, transparent 13%),
+            radial-gradient(circle at 84% 82%, var(--meaning-end) 0 7%, transparent 11%);
+        animation-name: lyric-embers;
+    }
+
+    &::before { --ember-x: -130%; --ember-turn: -35deg; }
+    &::after { --ember-x: 64%; --ember-turn: 33deg; }
+}
+
+@keyframes lyric-flame {
+    0% { opacity: 0; transform: translate(-50%, -16%) rotate(-18deg) scale(0.28); }
+    28% { opacity: 0.99; transform: translate(-59%, -93%) rotate(-25deg) scale(1.06, 0.98); }
+    52% { opacity: 0.92; transform: translate(-45%, -114%) rotate(-12deg) scale(0.88, 1.15); }
+    73% { opacity: 0.72; transform: translate(-55%, -142%) rotate(-21deg) scale(0.77, 0.92); }
+    100% { opacity: 0; transform: translate(-46%, -175%) rotate(-16deg) scale(0.52, 0.77); }
+}
+
+@keyframes lyric-candle-glow {
+    0% { opacity: 0; transform: translate(-50%, -55%) scaleX(0.35); }
+    35% { opacity: 0.75; transform: translate(-50%, -115%) scaleX(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -138%) scaleX(1.72); }
+}
+
+@keyframes lyric-frost {
+    0% { opacity: 0; transform: translate(-15%, -12%) scale(0.4) rotate(-22deg); }
+    38% { opacity: 0.97; transform: translate(-90%, -79%) scale(1) rotate(0); }
+    67% { opacity: 0.75; }
+    100% { opacity: 0; transform: translate(-142%, 14%) scale(0.73) rotate(36deg); }
+}
+
+@keyframes lyric-frost-dust {
+    0% { opacity: 0; transform: translate(-26%, -35%) scale(0.4); }
+    36% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(47%, 59%) rotate(22deg) scale(1.25); }
+}
+
+@keyframes lyric-footprint {
+    0% { opacity: 0; transform: translate(var(--step-x), calc(var(--step-y) - 48%)) rotate(var(--step-tilt)) scale(0.71); }
+    30% { opacity: 0.82; transform: translate(var(--step-x), var(--step-y)) rotate(var(--step-tilt)) scale(1); }
+    70% { opacity: 0.56; }
+    100% { opacity: 0; transform: translate(var(--step-x), var(--step-y)) rotate(var(--step-tilt)) scale(0.9); }
+}
+
+@keyframes lyric-streak {
+    0% { opacity: 0; transform: translate(-120%, var(--streak-y, 0)) skewX(-24deg) scaleX(0.35); }
+    38% { opacity: 0.88; transform: translate(-20%, var(--streak-y, 0)) skewX(-24deg) scaleX(1); }
+    100% { opacity: 0; transform: translate(90%, var(--streak-y, 0)) skewX(-24deg) scaleX(0.67); }
+}
+
+@keyframes lyric-gloss-star {
+    0% { opacity: 0; transform: translate(42%, 3%) rotate(-20deg) scale(0.28); }
+    39% { opacity: 0.97; transform: translate(104%, -92%) rotate(5deg) scale(1); }
+    100% { opacity: 0; transform: translate(148%, -145%) rotate(27deg) scale(0.55); }
+}
+
+@keyframes lyric-lift {
+    0% { opacity: 0; transform: translate(-50%, 38%) rotate(45deg) scale(0.34); }
+    38% { opacity: 0.88; transform: translate(-50%, -86%) rotate(45deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -204%) rotate(45deg) scale(0.68); }
+}
+
+@keyframes lyric-moon {
+    0% { opacity: 0; transform: translate(-83%, -22%) rotate(-27deg) scale(0.44); }
+    39% { opacity: 0.96; transform: translate(-56%, -106%) rotate(-10deg) scale(1.02); }
+    68% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(-22%, -160%) rotate(14deg) scale(0.8); }
+}
+
+@keyframes lyric-moon-orbit {
+    0% { opacity: 0; transform: translate(-60%, -49%) rotate(-23deg) scaleX(0.3); }
+    33% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(-42%, -130%) rotate(-15deg) scaleX(1.6); }
+}
+
+@keyframes lyric-halo {
+    0% { opacity: 0; transform: translate(-50%, 4%) rotate(-13deg) scale(0.35); }
+    35% { opacity: 0.94; transform: translate(-50%, -123%) rotate(-5deg) scale(0.94); }
+    69% { opacity: 0.75; }
+    100% { opacity: 0; transform: translate(-50%, -220%) rotate(3deg) scale(1.26); }
+}
+
+@keyframes lyric-embers {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.35); }
+    29% { opacity: 0.97; }
+    100% { opacity: 0; transform: translate(var(--ember-x), -203%) rotate(var(--ember-turn)) scale(1.39); }
+}
+
+[data-symbol-motion="shards"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 38%;
+
+    &::before, &::after {
+        width: 0.77em;
+        height: 0.92em;
+        background: linear-gradient(122deg, var(--meaning-start), transparent 58%),
+            linear-gradient(33deg, var(--meaning-midpoint), var(--meaning-end));
+        clip-path: polygon(46% 0, 100% 30%, 71% 55%, 85% 100%, 15% 73%, 0 39%);
+        animation-name: lyric-shard;
+    }
+
+    &::before { --shard-x: -156%; --shard-y: -116%; --shard-spin: -57deg; }
+    &::after {
+        --shard-x: 105%;
+        --shard-y: 24%;
+        --shard-spin: 85deg;
+        width: 0.59em;
+        height: 0.67em;
+        clip-path: polygon(43% 0, 100% 73%, 53% 100%, 0 64%);
+    }
+}
+
+[data-symbol-motion="submerge"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+
+    &::before {
+        width: 0.95em;
+        height: 0.9em;
+        background: radial-gradient(circle at 25% 70%, transparent 8%, currentColor 11% 15%, transparent 19%),
+            radial-gradient(circle at 60% 55%, transparent 9%, var(--meaning-midpoint) 11% 15%, transparent 19%),
+            radial-gradient(circle at 83% 19%, currentColor 0 6%, transparent 11%);
+        animation-name: lyric-bubbles;
+    }
+
+    &::after {
+        width: 2.05em;
+        height: 0.7em;
+        border-block-start: 1px solid var(--meaning-midpoint);
+        border-radius: 42%;
+        box-shadow: 0 -0.18em 0.23em -0.19em var(--meaning-start);
+        animation-name: lyric-submerge;
+    }
+}
+
+[data-symbol-motion="electric"] .emphasisSymbols {
+    inset-inline-start: 54%;
+    inset-block-start: 44%;
+
+    &::before, &::after {
+        width: 0.91em;
+        height: 1.08em;
+        background: linear-gradient(147deg, var(--meaning-start), var(--meaning-midpoint) 56%, var(--meaning-end));
+        clip-path: polygon(54% 0, 100% 0, 59% 41%, 88% 41%, 23% 100%, 40% 58%, 12% 58%);
+        animation-name: lyric-electric;
+    }
+
+    &::before { --bolt-x: -84%; --bolt-y: -134%; --bolt-tilt: -22deg; }
+    &::after {
+        --bolt-x: 50%;
+        --bolt-y: -89%;
+        --bolt-tilt: 24deg;
+        width: 0.52em;
+        height: 0.61em;
+    }
+}
+
+[data-symbol-motion="rebirth"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 56%;
+
+    &::before {
+        width: 1.65em;
+        height: 0.82em;
+        background: linear-gradient(to top, var(--meaning-end), var(--meaning-midpoint) 53%, var(--meaning-start));
+        clip-path: polygon(0 0, 27% 32%, 50% 71%, 73% 32%, 100% 0, 79% 67%, 50% 100%, 21% 67%);
+        transform-origin: 50% 88%;
+        animation-name: lyric-rebirth;
+    }
+
+    &::after { animation-name: lyric-gloss-star; }
+}
+
+[data-symbol-motion="sprout"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 44%;
+
+    &::before, &::after {
+        width: 0.62em;
+        height: 0.48em;
+        border-radius: 92% 15% 86% 20%;
+        background: linear-gradient(136deg, var(--meaning-start), var(--meaning-midpoint) 51%, var(--meaning-end));
+        animation-name: lyric-sprout;
+    }
+
+    &::before { --leaf-x: -113%; --leaf-turn: 84deg; }
+    &::after { --leaf-x: 18%; --leaf-turn: -14deg; }
+}
+
+[data-symbol-motion="pluck"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 60%;
+
+    &::before, &::after {
+        width: 2.18em;
+        height: 0.49em;
+        border-radius: 50%;
+        border-block-start: 1px solid currentColor;
+        box-shadow: 0 -0.24em 0.3em -0.24em var(--meaning-midpoint);
+        animation-name: lyric-plucked-string;
+    }
+
+    &::before { --string-y: -82%; }
+    &::after { --string-y: -18%; width: 1.72em; }
+}
+
+[data-symbol-motion="iris"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 45%;
+
+    &::before {
+        width: 0.93em;
+        height: 0.93em;
+        border-radius: 50%;
+        background: radial-gradient(circle, #121a40 0 18%, var(--meaning-midpoint) 23% 36%,
+            var(--meaning-start) 39% 55%, var(--meaning-end) 58% 70%, transparent 74%);
+        box-shadow: 0 0 0.52em var(--meaning-end);
+        animation-name: lyric-iris;
+    }
+
+    &::after {
+        width: 1.6em;
+        height: 0.68em;
+        border: 1px solid var(--meaning-midpoint);
+        border-radius: 72% 20%;
+        animation-name: lyric-iris-ring;
+    }
+}
+
+[data-symbol-motion="facets"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 42%;
+
+    &::before {
+        width: 0.95em;
+        height: 0.95em;
+        border-radius: 50%;
+        background: repeating-linear-gradient(0deg, #201b384f 0 1px, transparent 1px 0.24em),
+            repeating-linear-gradient(90deg, #201b3833 0 1px, transparent 1px 0.22em),
+            conic-gradient(from 20deg, var(--meaning-start), var(--meaning-end), var(--meaning-midpoint),
+                var(--meaning-start), var(--meaning-end), var(--meaning-start));
+        box-shadow: 0 0 0.58em var(--meaning-midpoint);
+        animation-name: lyric-facets;
+    }
+
+    &::after { animation-name: lyric-gloss-star; }
+}
+
+[data-symbol-motion="interference"] .emphasisSymbols {
+    inset-inline-start: 51%;
+    inset-block-start: 46%;
+
+    &::before, &::after {
+        width: 1.9em;
+        height: 0.22em;
+        background: repeating-linear-gradient(90deg, currentColor 0 6%, transparent 6% 14%, var(--meaning-midpoint) 14% 25%, transparent 25% 32%);
+        border-radius: 0.18em;
+        animation-name: lyric-interference;
+    }
+
+    &::before { --signal-y: -142%; --signal-shift: -24%; }
+    &::after { --signal-y: 166%; --signal-shift: 32%; width: 1.5em; }
+}
+
+[data-symbol-motion="gravity"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 48%;
+
+    &::before {
+        width: 0.66em;
+        height: 0.66em;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 32%, var(--meaning-start), var(--meaning-midpoint) 52%, var(--meaning-end));
+        box-shadow: 0 0 0.38em var(--meaning-end);
+        animation-name: lyric-gravity;
+    }
+
+    &::after {
+        width: 1.48em;
+        height: 0.44em;
+        border: 1px solid var(--meaning-end);
+        border-radius: 50%;
+        animation-name: lyric-ground-ripple;
+    }
+}
+
+[data-symbol-motion="spiral"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 41%;
+
+    &::before, &::after {
+        width: 1.26em;
+        height: 1.26em;
+        border: 1px solid transparent;
+        border-block-end-color: currentColor;
+        border-inline-end-color: currentColor;
+        border-radius: 50%;
+        animation-name: lyric-spiral;
+    }
+
+    &::before { --spiral-angle: -24deg; }
+    &::after { --spiral-angle: 72deg; width: 0.81em; height: 0.81em; }
+}
+
+[data-symbol-motion="stitch"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 59%;
+
+    &::before {
+        width: 1.85em;
+        height: 0.58em;
+        border-block-start: 1px dashed var(--meaning-midpoint);
+        border-radius: 50%;
+        transform-origin: left center;
+        animation-name: lyric-stitch;
+    }
+
+    &::after {
+        width: 0.24em;
+        height: 0.24em;
+        border-radius: 50%;
+        background: var(--meaning-start);
+        box-shadow: 0 0 0.38em var(--meaning-start);
+        animation-name: lyric-stitch-point;
+    }
+}
+
+[data-symbol-motion="terrain"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 54%;
+
+    &::before {
+        width: 1.82em;
+        height: 0.92em;
+        background: linear-gradient(160deg, var(--meaning-start), var(--meaning-midpoint) 45%, var(--meaning-end));
+        clip-path: polygon(0 100%, 33% 17%, 44% 44%, 61% 0, 100% 100%, 62% 34%, 44% 67%, 33% 41%);
+        transform-origin: 50% 90%;
+        animation-name: lyric-terrain;
+    }
+
+    &::after { animation-name: lyric-fade; }
+}
+
+@keyframes lyric-shard {
+    0% { opacity: 0; transform: translate(-50%, -50%) rotate(0) scale(0.45); }
+    23% { opacity: 0.93; }
+    64% { opacity: 0.64; }
+    100% { opacity: 0; transform: translate(var(--shard-x), var(--shard-y)) rotate(var(--shard-spin)) scale(0.7); }
+}
+
+@keyframes lyric-bubbles {
+    0% { opacity: 0; transform: translate(-50%, 5%) scale(0.45); }
+    40% { opacity: 0.89; }
+    100% { opacity: 0; transform: translate(-88%, -185%) rotate(-16deg) scale(1.17); }
+}
+
+@keyframes lyric-submerge {
+    0% { opacity: 0; transform: translate(-50%, -70%) scaleX(0.45); }
+    37% { opacity: 0.81; }
+    100% { opacity: 0; transform: translate(-50%, 105%) scaleX(1.43); }
+}
+
+@keyframes lyric-electric {
+    0% { opacity: 0; transform: translate(-50%, -30%) rotate(8deg) scale(0.33); }
+    26% { opacity: 1; transform: translate(var(--bolt-x), var(--bolt-y)) rotate(var(--bolt-tilt)) scale(1.06); }
+    51% { opacity: 0.61; }
+    67% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(var(--bolt-x), calc(var(--bolt-y) - 0.38em)) rotate(var(--bolt-tilt)) scale(0.7); }
+}
+
+@keyframes lyric-rebirth {
+    0% { opacity: 0; transform: translate(-50%, -18%) scale(0.14, 0.3); }
+    37% { opacity: 0.95; transform: translate(-50%, -100%) scale(1, 1.03); }
+    64% { opacity: 0.67; transform: translate(-50%, -148%) scale(0.78, 1.14); }
+    100% { opacity: 0; transform: translate(-50%, -212%) scale(0.62, 0.93); }
+}
+
+@keyframes lyric-sprout {
+    0% { opacity: 0; transform: translate(-50%, 5%) rotate(37deg) scale(0.18); }
+    38% { opacity: 0.94; transform: translate(var(--leaf-x), -96%) rotate(var(--leaf-turn)) scale(1); }
+    65% { opacity: 0.73; }
+    100% { opacity: 0; transform: translate(var(--leaf-x), -144%) rotate(var(--leaf-turn)) scale(0.88); }
+}
+
+@keyframes lyric-plucked-string {
+    0% { opacity: 0; transform: translate(-50%, var(--string-y)) scale(0.41, 0.2); }
+    27% { opacity: 0.88; transform: translate(-50%, var(--string-y)) scale(1, 1); }
+    44% { transform: translate(-50%, var(--string-y)) scale(1, -0.63); }
+    62% { opacity: 0.62; transform: translate(-50%, var(--string-y)) scale(1.05, 0.38); }
+    100% { opacity: 0; transform: translate(-50%, var(--string-y)) scale(1.12, 0.2); }
+}
+
+@keyframes lyric-iris {
+    0% { opacity: 0; transform: translate(-50%, -19%) scale(0.57, 0.17); }
+    35% { opacity: 0.96; transform: translate(-50%, -95%) scale(0.97); }
+    68% { opacity: 0.8; transform: translate(-50%, -127%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -158%) scale(0.81, 0.32); }
+}
+
+@keyframes lyric-iris-ring {
+    0% { opacity: 0; transform: translate(-50%, -30%) rotate(24deg) scale(0.31); }
+    40% { opacity: 0.79; }
+    100% { opacity: 0; transform: translate(-50%, -150%) rotate(17deg) scale(1.33); }
+}
+
+@keyframes lyric-facets {
+    0% { opacity: 0; transform: translate(-50%, -13%) rotate(-24deg) scale(0.29); }
+    37% { opacity: 0.94; transform: translate(-50%, -110%) rotate(28deg) scale(1); }
+    73% { opacity: 0.74; }
+    100% { opacity: 0; transform: translate(-50%, -163%) rotate(110deg) scale(0.76); }
+}
+
+@keyframes lyric-interference {
+    0% { opacity: 0; transform: translate(-68%, var(--signal-y)) scaleX(0.24); }
+    28% { opacity: 0.91; transform: translate(-45%, var(--signal-y)) scaleX(1); }
+    52% { opacity: 0.54; transform: translate(var(--signal-shift), var(--signal-y)) scaleX(0.76); }
+    100% { opacity: 0; transform: translate(15%, var(--signal-y)) scaleX(0.5); }
+}
+
+@keyframes lyric-gravity {
+    0% { opacity: 0; transform: translate(-50%, -115%) scale(0.6); }
+    31% { opacity: 0.97; transform: translate(-50%, -81%) scale(0.94); }
+    66% { opacity: 0.7; transform: translate(-50%, 83%) scale(0.78, 0.87); }
+    100% { opacity: 0; transform: translate(-50%, 127%) scale(0.47, 0.22); }
+}
+
+@keyframes lyric-ground-ripple {
+    0%, 32% { opacity: 0; transform: translate(-50%, 115%) scale(0.27); }
+    58% { opacity: 0.67; }
+    100% { opacity: 0; transform: translate(-50%, 135%) scale(1.43); }
+}
+
+@keyframes lyric-spiral {
+    0% { opacity: 0; transform: translate(-50%, -46%) rotate(var(--spiral-angle)) scale(0.29); }
+    31% { opacity: 0.93; transform: translate(-50%, -76%) rotate(calc(var(--spiral-angle) + 66deg)) scale(0.9); }
+    66% { opacity: 0.59; }
+    100% { opacity: 0; transform: translate(-50%, -126%) rotate(calc(var(--spiral-angle) + 206deg)) scale(0.45); }
+}
+
+@keyframes lyric-stitch {
+    0% { opacity: 0; transform: translate(-54%, -86%) rotate(-9deg) scaleX(0.13); }
+    41% { opacity: 0.88; transform: translate(-54%, -86%) rotate(-9deg) scaleX(1); }
+    73% { opacity: 0.69; }
+    100% { opacity: 0; transform: translate(-54%, -112%) rotate(-9deg) scaleX(1.07); }
+}
+
+@keyframes lyric-stitch-point {
+    0% { opacity: 0; transform: translate(-2.2em, -0.43em) scale(0.34); }
+    34% { opacity: 0.96; transform: translate(1.7em, -0.71em) scale(1); }
+    100% { opacity: 0; transform: translate(2.4em, -1.14em) scale(0.43); }
+}
+
+@keyframes lyric-terrain {
+    0% { opacity: 0; transform: translate(-50%, -18%) scale(0.4, 0.18); }
+    40% { opacity: 0.89; transform: translate(-50%, -88%) scale(1); }
+    72% { opacity: 0.64; }
+    100% { opacity: 0; transform: translate(-50%, calc(var(--meaning-direction) * 45% - 90%)) scale(1.18, 0.86); }
+}
+
 @keyframes lyric-knot {
     from { opacity: 0; transform: translate(var(--travel-x), -0.5em) rotate(0deg) scale(0.5); }
     28% { opacity: 0.9; }
@@ -526,6 +1276,19 @@
     from { opacity: 0; transform: translate(-50%, -50%) perspective(4em) rotateY(-73deg); }
     50% { opacity: 0.85; transform: translate(-50%, -50%) perspective(4em) rotateY(0deg); }
     to { opacity: 0; transform: translate(-50%, -50%) perspective(4em) rotateY(50deg); }
+}
+
+@keyframes lyric-envelope {
+    from { opacity: 0; transform: translate(-50%, -40%) rotate(-12deg) scale(0.4); }
+    30% { opacity: 1; transform: translate(-50%, -123%) rotate(-8deg) scale(1); }
+    72% { opacity: 0.95; }
+    to { opacity: 0; transform: translate(-38%, -194%) rotate(8deg) scale(0.8); }
+}
+
+@keyframes lyric-envelope-flap {
+    0%, 24% { transform: perspective(3em) rotateX(0deg); }
+    57%, 78% { transform: perspective(3em) rotateX(154deg); }
+    to { transform: perspective(3em) rotateX(172deg); }
 }
 
 @keyframes lyric-steps {
@@ -792,7 +1555,7 @@
     .line[aria-current="true"] .emphasis .letter { filter: none; }
     .emphasisSymbols { display: none; }
     :where(.panel:not([data-word-preview="true"]) .line[aria-current="true"])
-        [data-symbol-motion="mirage"][data-emphasis-active="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"]),
+        [data-symbol-motion="mirage"][data-emphasis-burst="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"] .effectText),
     :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText { animation: none; }
     .effectWord[data-word-preview="true"] { animation: none; --lyrics-emphasis-level: 1; }
 }
@@ -800,9 +1563,9 @@
 @media (forced-colors: active) {
     .line { opacity: 1; }
     .line[aria-current="true"] :is(.word, .letter) { color: Highlight; background: none; }
-    .staticEmphasis,
-    .line[aria-current="true"] .emphasisText[data-word-timed="false"],
-    .effectWord[data-word-preview="true"] .effectText {
+    :where(.staticEmphasis, .line[aria-current="true"] .emphasisText[data-word-timed="false"]) .effectText,
+    .effectWord[data-word-preview="true"] .effectText,
+    .effectWord[data-word-preview="true"] .effectText :is(.word, .letter) {
         color: Highlight;
         background: none;
     }

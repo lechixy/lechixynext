@@ -638,7 +638,8 @@
 
     @supports (animation-timeline: view()) {
         .scrollReveal:not(:focus-visible) {
-            animation: surfaceTravel auto linear both;
+            animation: surfaceTravel linear both;
+            animation-duration: auto;
             animation-timeline: view();
             animation-range: entry 0% exit 100%;
         }

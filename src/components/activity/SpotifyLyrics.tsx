@@ -16,7 +16,8 @@ type RequestState = Lyrics | { kind: "loading" } | { kind: "error"; retryAt?: nu
 type OnParticleTiming = (source: LyricParticleSource | null) => void;
 const particlePreference = "lechixy:presence:lyric-particles";
 const wordPreviewTime = 700;
-const minimumAutomaticEffectMs = 320;
+const minimumBurstMs = 300;
+const minimumBurstSpacingMs = 360;
 const graphemeSegmenter = typeof Intl.Segmenter === "function"
     ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
     : null;
@@ -240,17 +241,21 @@ const PlainLyricText = memo(function PlainLyricText({ text }: { text: string }) 
     </>;
 });
 
-function renderLyricWords(text: string, words?: LyricWord[], accentThreshold = Infinity) {
+type WordAccents = { threshold: number; ending?: LyricWord };
+
+function renderLyricWords(text: string, words?: LyricWord[], accents?: WordAccents) {
+    const ending = accents?.ending;
     return words?.map((word, index) => (
-        <SungWord word={word} accent={word.endMs - word.startMs >= accentThreshold} key={index} />
+        <SungWord word={word} sustained={word.endMs - word.startMs >= (accents?.threshold ?? Infinity)}
+            heldEnding={Boolean(ending && word.startMs === ending.startMs && word.endMs === ending.endMs)} key={index} />
     )) ?? text;
 }
 
-const InteractiveLyricWords = memo(function InteractiveLyricWords({ text, words, accentThreshold }: {
-    text: string; words?: LyricWord[]; accentThreshold?: number;
+const InteractiveLyricWords = memo(function InteractiveLyricWords({ text, words, accents }: {
+    text: string; words?: LyricWord[]; accents?: WordAccents;
 }) {
     return splitLyricEffectWords(text, words).map((part, index) => {
-        const content = renderLyricWords(part.text, part.words, accentThreshold);
+        const content = renderLyricWords(part.text, part.words, accents);
         if (!part.interactive) return <span key={index}>{content}</span>;
         return (
             <button type="button" className={styles.effectWord} data-lyric-effect={part.text}
@@ -340,19 +345,26 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
         let emphasisElement: HTMLElement | null = null;
         let emphasisRow = -1;
         let emphasisIndex = -1;
+        let lastBurstTime = -Infinity;
 
-        const showEmphasis = (rowIndex: number, cueIndex: number, remainingMs = 0) => {
+        const showEmphasis = (rowIndex: number, cueIndex: number, remainingMs = 0, burstMs = 0) => {
             if (rowIndex === emphasisRow && cueIndex === emphasisIndex) return;
-            if (emphasisElement) delete emphasisElement.dataset.emphasisActive;
+            if (emphasisElement) {
+                delete emphasisElement.dataset.emphasisActive;
+                delete emphasisElement.dataset.emphasisBurst;
+            }
             emphasisRow = rowIndex;
             emphasisIndex = cueIndex;
             emphasisElement = cueIndex >= 0
                 ? list.current?.children[rowIndex]?.querySelector<HTMLElement>(`[data-emphasis-index="${cueIndex}"]`) ?? null
                 : null;
             if (emphasisElement) {
-                const burst = Math.floor(Math.min(620, remainingMs * 0.92));
-                emphasisElement.style.setProperty("--meaning-burst-time", `${burst}ms`);
+                emphasisElement.style.setProperty("--meaning-onset-time", `${Math.min(185, remainingMs * 0.48)}ms`);
                 emphasisElement.dataset.emphasisActive = "true";
+                if (burstMs) {
+                    emphasisElement.style.setProperty("--meaning-burst-time", `${burstMs}ms`);
+                    emphasisElement.dataset.emphasisBurst = "true";
+                }
             }
         };
 
@@ -385,12 +397,16 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             const cues = visible && !document.hidden && !panel?.dataset.wordPreview && current >= 0 && elapsed < row.endMs
                 ? emphasized[current]?.cues
                 : undefined;
-            const cueIndex = cues?.findIndex(cue => cue.startMs <= elapsed && elapsed < cue.endMs) ?? -1;
+            const cueIndex = cues?.findIndex(cue => cue.automatic && cue.startMs <= elapsed && elapsed < cue.endMs) ?? -1;
             const cue = cues?.[cueIndex];
             const remaining = cue ? Math.min(cue.endMs, row.endMs, next?.startMs ?? Infinity) - elapsed : 0;
-            const ongoing = current === emphasisRow && cueIndex === emphasisIndex;
-            if (cue && remaining > 0 && (ongoing || remaining >= minimumAutomaticEffectMs)) {
-                showEmphasis(current, cueIndex, remaining);
+            if (cue && remaining > 0) {
+                if (current !== emphasisRow || cueIndex !== emphasisIndex) {
+                    const canBurst = !reduceMotion && remaining >= minimumBurstMs && elapsed - cue.startMs < 140
+                        && (now < lastBurstTime || now - lastBurstTime >= minimumBurstSpacingMs);
+                    if (canBurst) lastBurstTime = now;
+                    showEmphasis(current, cueIndex, remaining, canBurst ? Math.min(740, remaining * 0.94) : 0);
+                }
             } else {
                 showEmphasis(-1, -1);
             }
@@ -433,7 +449,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             showEmphasis(-1, -1);
             document.removeEventListener("visibilitychange", syncVisibility);
         };
-    }, [align, emphasized, present, rows, start, end]);
+    }, [align, emphasized, present, reduceMotion, rows, start, end]);
 
     useEffect(() => () => window.clearTimeout(manualTimer.current), []);
 
@@ -448,6 +464,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
                 onWheel={(event) => { if (event.deltaY !== 0 && !event.ctrlKey) pauseFollow(); }}
                 onTouchMove={pauseFollow}
                 onKeyDown={(event) => {
+                    if (event.key === " " && event.target instanceof HTMLButtonElement) return;
                     if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) pauseFollow();
                 }}
                 onScroll={(event) => {
@@ -472,22 +489,29 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
 const LyricRow = memo(function LyricRow({ line, presentation, active, distance }: {
     line: LyricLine; presentation: ReturnType<typeof prepareLyricEmphasis>; active: boolean; distance: number;
 }) {
-    const wordDurations = line.words?.filter(word => word.text.trim()).map(word => word.endMs - word.startMs).sort((a, b) => a - b);
-    const typical = wordDurations && wordDurations.length > 1 ? wordDurations[Math.floor((wordDurations.length - 1) / 2)] : 600;
-    const accentThreshold = Math.max(650, typical * 1.45);
+    const accents = useMemo(() => {
+        const voiced = line.words?.filter(word => /\p{L}/u.test(word.text)) ?? [];
+        const durations = voiced.map(word => word.endMs - word.startMs).sort((a, b) => a - b);
+        const typical = durations.length > 1 ? durations[Math.floor((durations.length - 1) / 2)] : 600;
+        const ending = voiced.at(-1);
+        return {
+            threshold: Math.max(650, typical * 1.45),
+            ending: ending && ending.endMs - ending.startMs >= Math.max(550, typical * 1.35) ? ending : undefined,
+        };
+    }, [line.words]);
     let cueIndex = 0;
 
     return (
         <li className={styles.line} dir="auto" aria-current={active ? "true" : undefined} data-distance={distance}>
             {presentation.pieces.map(({ text, words, emphasis }, index) => {
-                if (!emphasis) return <span key={index}>{renderLyricWords(text, words, accentThreshold)}</span>;
+                if (!emphasis) return <span key={index}>{renderLyricWords(text, words, accents)}</span>;
                 return (
                     <span key={index} className={styles.emphasis} {...themePresentation(emphasis)}
                         data-emphasis-index={cueIndex++}
                         data-emphasis-theme={emphasis.theme}>
                         <span className={styles.emphasisSymbols} aria-hidden="true" />
                         <span className={styles.emphasisText} data-word-timed={Boolean(words)}>
-                            <InteractiveLyricWords text={text} words={words} accentThreshold={accentThreshold} />
+                            <InteractiveLyricWords text={text} words={words} accents={accents} />
                         </span>
                     </span>
                 );
@@ -496,11 +520,13 @@ const LyricRow = memo(function LyricRow({ line, presentation, active, distance }
     );
 });
 
-const SungWord = memo(function SungWord({ word, accent }: { word: LyricWord; accent: boolean }) {
+const SungWord = memo(function SungWord({ word, sustained, heldEnding }: {
+    word: LyricWord; sustained: boolean; heldEnding: boolean;
+}) {
     const { text, startMs, endMs } = word;
     const core = text.trim();
     const timing = { "--word-start": startMs, "--word-length": Math.max(1, endMs - startMs) } as CSSProperties;
-    if (!accent || !core) return <span className={styles.word} style={timing}>{text}</span>;
+    if ((!sustained && !heldEnding) || !core) return <span className={styles.word} style={timing}>{text}</span>;
 
     const start = text.indexOf(core);
     const letters = graphemeSegmenter && /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{P}\p{N}]+$/u.test(core)
@@ -509,7 +535,8 @@ const SungWord = memo(function SungWord({ word, accent }: { word: LyricWord; acc
     return <>
         <span className={styles.word} style={timing}>{text.slice(0, start)}</span>
         <span className={styles.spoken}>{core}</span>
-        <span className={styles.accentWord} aria-hidden="true" style={{ ...timing, "--letter-count": letters.length } as CSSProperties}>
+        <span className={styles.accentWord} aria-hidden="true" data-held-ending={heldEnding}
+            style={{ ...timing, "--letter-count": letters.length } as CSSProperties}>
             {letters.map((letter, index) => (
                 <span key={index} className={styles.letter} style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
             ))}
