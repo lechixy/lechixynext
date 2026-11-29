@@ -1,9 +1,9 @@
 import { NextPage } from "next"
 import Head from "next/head";
 import { useEffect } from "react";
-import styles from "./Cilek.module.scss"
+import styles from "./Flower.module.scss"
 
-const Cilek: NextPage = () => {
+const Flower: NextPage = () => {
 
     useEffect(() => {
         const c = setTimeout(() => {
@@ -27,7 +27,7 @@ const Cilek: NextPage = () => {
 
         <>
             <Head>
-                <title>🍓🩵</title>
+                <title>✨</title>
                 <meta name="theme-color" content="#ff0062"></meta>
             </Head>
             <div className={`${styles.not_loaded} ${styles.main}`}>
@@ -333,4 +333,4 @@ const Cilek: NextPage = () => {
     )
 }
 
-export default Cilek;
+export default Flower;
