@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import styles from "styles/main/New.module.scss";
+import type { LyricParticleSource } from "utils/lyrics";
 
 const starLayers = [
     { count: 190, size: 1, speed: 7, parallax: 0.12, color: [174, 191, 221], opacity: 0.48 },
@@ -14,9 +15,11 @@ function starTint(color: string, whiteMix = 0) {
     });
 }
 
-export default function Starfield({ palette, albumColors }: {
+export default function Starfield({ palette, albumColors, lyricParticleSource, presenceRef }: {
     palette: { primary: string; secondary: string; tertiary: string };
     albumColors: string[] | null;
+    lyricParticleSource: RefObject<LyricParticleSource>;
+    presenceRef: RefObject<HTMLElement>;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const targetTint = useRef<number[][] | null>(null);
@@ -38,9 +41,18 @@ export default function Starfield({ palette, albumColors }: {
         let width = 0;
         let height = 0;
         let elapsed = 0;
+        let speedMultiplier = 1;
+        let inPresence = false;
         let scroll = scrollContainer.scrollTop;
         let previousFrame: number | undefined;
         let frame = 0;
+        const syncPresence = () => {
+            const bounds = presenceRef.current?.getBoundingClientRect();
+            const center = height / 2;
+            inPresence = Boolean(bounds && bounds.top <= center && center < bounds.bottom);
+        };
+        const presenceResize = new ResizeObserver(syncPresence);
+        if (presenceRef.current) presenceResize.observe(presenceRef.current);
         const blendColors = (amount: number) => {
             const targets = targetTint.current;
             layers.forEach((layer, index) => {
@@ -80,6 +92,7 @@ export default function Starfield({ palette, albumColors }: {
 
         const resize = () => {
             ({ width, height } = canvas.getBoundingClientRect());
+            syncPresence();
             const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
             canvas.width = Math.round(width * pixelRatio);
             canvas.height = Math.round(height * pixelRatio);
@@ -90,7 +103,10 @@ export default function Starfield({ palette, albumColors }: {
         const animate = (now: number) => {
             const delta = Math.min((now - (previousFrame ?? now)) / 1000, 0.05);
             previousFrame = now;
-            elapsed += delta;
+            const source = inPresence ? lyricParticleSource.current : null;
+            const targetSpeed = source ? source(Date.now()) : 1;
+            speedMultiplier += (targetSpeed - speedMultiplier) * (1 - Math.exp(-delta * 8));
+            elapsed += delta * speedMultiplier;
             scroll += (scrollContainer.scrollTop - scroll) * (1 - Math.exp(-delta * 14));
             blendColors(1 - Math.exp(-delta * 3.2));
             draw();
@@ -106,16 +122,19 @@ export default function Starfield({ palette, albumColors }: {
 
         resize();
         syncMotion();
+        scrollContainer.addEventListener("scroll", syncPresence, { passive: true });
         window.addEventListener("resize", resize);
         reducedMotion.addEventListener("change", syncMotion);
 
         return () => {
             cancelAnimationFrame(frame);
+            presenceResize.disconnect();
+            scrollContainer.removeEventListener("scroll", syncPresence);
             redrawStatic.current = null;
             window.removeEventListener("resize", resize);
             reducedMotion.removeEventListener("change", syncMotion);
         };
-    }, []);
+    }, [lyricParticleSource, presenceRef]);
 
     useEffect(() => {
         const colors = albumColors ?? [palette.primary, palette.secondary, palette.tertiary];

@@ -1,8 +1,9 @@
 import type { GetStaticProps, NextPage } from "next";
 import styles from "styles/main/New.module.scss";
 import { FaCode, FaGithub, FaRegEnvelope } from "react-icons/fa";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ApiRespond, Project } from "utils/types";
+import type { LyricParticleSource } from "utils/lyrics";
 import { Util } from "utils/Util";
 import { motion } from "motion/react";
 import StatusIndicator, { statusLabels } from "components/StatusIndicator";
@@ -10,7 +11,7 @@ import DiscordCustomStatus from "components/DiscordCustomStatus";
 import PresenceOverview from "components/PresenceOverview";
 import Presence from "components/Presence";
 import { extractColors } from "extract-colors";
-import type { FinalColor } from "extract-colors/lib/types/Color";
+import { getAlbumPalette } from "utils/albumPalette";
 import SplitText from "components/reactbits/SplitText";
 import Spinner from "components/Spinner";
 import GradientText from "components/reactbits/GradientText";
@@ -87,20 +88,16 @@ const homePalettes: Palette[] = [
 
 const developerColors = ["var(--home-primary)", "var(--home-secondary)", "var(--home-tertiary)"];
 
-function brightness({ red, green, blue }: FinalColor) {
-    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
-}
-
-function albumAccent(color: FinalColor) {
-    const lift = Math.round(Math.max(0, 1 - brightness(color) / 145) * 60);
-    return lift ? `color-mix(in oklab, ${color.hex}, white ${lift}%)` : color.hex;
-}
-
 // In dark mode i use amoled black, in light mode i use white. I will add a toggle for dark mode later.
 // Only add dark mode when i type "dark" in the className of the div. I will add a toggle for dark mode later.
 
 const New: NextPage<HomeProps> = ({ projects }) => {
     const pageRef = useRef<HTMLDivElement>(null);
+    const presenceRef = useRef<HTMLElement>(null);
+    const lyricParticleSource = useRef<LyricParticleSource | null>(null);
+    const setLyricParticleSource = useCallback((source: LyricParticleSource | null) => {
+        lyricParticleSource.current = source;
+    }, []);
     const [loadingText, setLoadingText] = useState("Loading presence data...");
     const [palette, setPalette] = useState(homePalettes[0]);
 
@@ -160,15 +157,12 @@ const New: NextPage<HomeProps> = ({ projects }) => {
     const discordStatus = data?.discord_status ?? "offline";
     const discordStatusLabel = statusLabels.get(discordStatus);
     const albumArtUrl = data?.listening_to_spotify ? data.spotify?.album_art_url : undefined;
-    const [albumPalette, setAlbumPalette] = useState<FinalColor[] | null>(null);
-    const activeAlbum = albumArtUrl ? albumPalette : null;
-    const albumColors = useMemo(() => activeAlbum?.map(color => color.hex) ?? null, [activeAlbum]);
+    const [albumPalette, setAlbumPalette] = useState<{ url: string; palette: ReturnType<typeof getAlbumPalette> } | null>(null);
+    const activeAlbum = albumPalette && albumPalette.url === albumArtUrl ? albumPalette.palette : null;
+    const albumColors = activeAlbum?.accents ?? null;
     const dynamicColor = albumColors?.join(", ") ?? `var(--${Util.getSeasonName()})`;
-    const darkestAlbumColor = activeAlbum?.reduce((darkest, color) => brightness(color) < brightness(darkest) ? color : darkest);
-    const backdrop = darkestAlbumColor
-        ? `color-mix(in srgb, ${darkestAlbumColor.hex} ${Math.round(34 - brightness(darkestAlbumColor) / 14)}%, #090b13)`
-        : `color-mix(in srgb, ${palette.primary} 13%, #090b13)`;
-    const [primary, secondary, tertiary] = activeAlbum?.map(albumAccent) ?? [palette.primary, palette.secondary, palette.tertiary];
+    const backdrop = activeAlbum?.backdrop ?? `color-mix(in srgb, ${palette.primary} 13%, #090b13)`;
+    const [primary, secondary, tertiary] = albumColors ?? [palette.primary, palette.secondary, palette.tertiary];
 
     useEffect(() => {
         if (!albumArtUrl) {
@@ -179,14 +173,12 @@ const New: NextPage<HomeProps> = ({ projects }) => {
         let current = true;
         extractColors(albumArtUrl, {
             crossOrigin: "anonymous",
-            pixels: 100000,
+            pixels: 40000,
             colorValidator: (_r, _g, _b, a = 255) => a > 200,
-            distance: 0.09,
+            distance: 0.055,
         }).then(colors => {
             if (!current) return;
-            const significant = colors.filter(color => color.area >= 0.025);
-            const swatches = significant.length ? significant : colors;
-            setAlbumPalette(swatches.length ? [0, 1, 2].map(index => swatches[index % swatches.length]) : null);
+            setAlbumPalette({ url: albumArtUrl, palette: getAlbumPalette(colors) });
         }).catch(error => {
             if (current) {
                 setAlbumPalette(null);
@@ -314,7 +306,8 @@ const New: NextPage<HomeProps> = ({ projects }) => {
                     "--home-tertiary": tertiary,
                     "--home-backdrop": backdrop,
                 } as CSSProperties}>
-                    <Starfield palette={palette} albumColors={albumColors} />
+                    <Starfield palette={palette} albumColors={albumColors} lyricParticleSource={lyricParticleSource}
+                        presenceRef={presenceRef} />
                     {/* Overview */}
                     <section className={`${styles.section} ${styles.overviewSection}`} id="overview">
                         <motion.div
@@ -367,12 +360,12 @@ const New: NextPage<HomeProps> = ({ projects }) => {
                         </nav>
                     </section>
                     {/* Presence */}
-                    <section className={`${styles.section} ${styles.presenceSection}`} id="presence">
+                    <section className={`${styles.section} ${styles.presenceSection}`} id="presence" ref={presenceRef}>
                         <DynamicColorContext.Provider value={dynamicColor}>
                             <h1 className="text-4xl font-bold text-white">Presence</h1>
                             <div className={styles.presenceContent}>
                                 {data != null ? (
-                                    <Presence info={data} />
+                                    <Presence info={data} enableLyrics onParticleTiming={setLyricParticleSource} />
                                 ) : <>
                                     <Spinner text={loadingText} />
                                 </>}

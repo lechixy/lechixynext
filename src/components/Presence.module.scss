@@ -16,6 +16,52 @@
     }
 }
 
+.homePresence {
+    position: relative;
+    max-width: 725px;
+    overflow-y: visible;
+}
+
+.reopenLyrics {
+    margin-inline: auto var(--activity-gutter);
+    margin-block-end: 0.25rem;
+}
+
+.otherActivities {
+    display: grid;
+    gap: 0.5rem;
+    margin-block-start: 0.35rem;
+}
+
+.lyricsActivity {
+    min-width: 0;
+    margin-block: 0.875rem;
+}
+
+@container presence-layout (min-width: 820px) {
+    .withLyrics {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        grid-template-areas: "music lyrics" "activities lyrics";
+        align-items: start;
+        column-gap: clamp(1rem, 3vw, 2rem);
+        max-width: 68rem;
+
+        .musicActivity { grid-area: music; min-width: 0; }
+        .otherActivities { grid-area: activities; min-width: 0; }
+        .lyricsActivity { grid-area: lyrics; }
+    }
+
+    .lyricsActivity { margin-block: 0; }
+
+    .lyricsActivity[data-match-activities="true"] {
+        align-self: stretch;
+        contain: size;
+        --lyrics-height: 100%;
+    }
+}
+
 @keyframes entry_animation {
     0% {
         transform: translateY(10px) scale(0);

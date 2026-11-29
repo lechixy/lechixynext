@@ -5,6 +5,7 @@ import { DynamicColorContext } from "utils/dynamicColor";
 import { Util } from "utils/Util";
 import PresenceStyles from "components/Presence.module.scss";
 import { presenceTooltipAnchor } from "components/Tooltip";
+import { getPlaybackElapsed } from "utils/lyrics";
 import styles from "./Spotify.module.scss";
 
 export function Spotify({ info }: { info: ApiRespond }) {
@@ -21,7 +22,7 @@ export function Spotify({ info }: { info: ApiRespond }) {
         return () => window.clearInterval(timer);
     }, [start, duration]);
 
-    const elapsed = Math.min(duration, Math.max(0, (now ?? start) - start));
+    const elapsed = getPlaybackElapsed(now ?? start, start, end);
     const progress = duration ? elapsed / duration * 100 : 0;
     const currentTime = Util.toTimestamp(Math.floor(elapsed / 1000));
     const totalTime = Util.toTimestamp(Math.floor(duration / 1000));
