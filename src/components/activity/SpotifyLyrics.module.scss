@@ -58,6 +58,35 @@
     outline-offset: -2px;
 }
 
+.modeNotice {
+    position: absolute;
+    inset-inline: var(--lyrics-gutter);
+    inset-block-end: 0.6rem;
+    display: grid;
+    place-items: end center;
+    block-size: 2rem;
+    pointer-events: none;
+    z-index: 2;
+
+    span {
+        padding: 0.3rem 0.65rem;
+        border: 1px solid #ffffff26;
+        border-radius: 1rem;
+        background: #151925f2;
+        color: #e4e9f5;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.25;
+        animation: lyric-mode-notice var(--lyric-mode-time) ease both;
+    }
+}
+
+@keyframes lyric-mode-notice {
+    0% { opacity: 0; transform: translateY(0.2rem); }
+    7%, 91% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+}
+
 .timed {
     overscroll-behavior-y: contain;
     mask-image: linear-gradient(to bottom, transparent, #000 13%, #000 83%, transparent);
@@ -318,16 +347,35 @@
     inset-inline-start: 55%;
     inset-block-start: 38%;
     pointer-events: none;
-    scale: 1.25;
+    scale: 1.42;
 
     &::before, &::after {
         position: absolute;
         color: var(--meaning-start);
-        font: 650 0.54em/1 "Segoe UI Symbol", system-ui, sans-serif;
+        font: 650 var(--meaning-glyph-size, 0.54em)/1 "Segoe UI Symbol", system-ui, sans-serif;
         font-variant-emoji: text;
         text-shadow: 0 0 0.48em var(--meaning-end), 0 0 1em var(--meaning-end);
         opacity: 0;
     }
+}
+
+:where(
+    .emphasis:not([data-symbol-motion]), .staticEmphasis:not([data-symbol-motion]),
+    [data-symbol-motion="converge"], [data-symbol-motion="split"], [data-symbol-motion="interrupted"],
+    [data-symbol-motion="wave"], [data-symbol-motion="pulse"], [data-symbol-motion="beat"],
+    [data-symbol-motion="trace"], [data-symbol-motion="contract"], [data-symbol-motion="sweep"],
+    [data-symbol-motion="orbit"], [data-symbol-motion="spin"], [data-symbol-motion="steady"],
+    [data-symbol-motion="mirage"], [data-symbol-motion="fade"], [data-symbol-motion="knot"],
+    [data-symbol-motion="unravel"], [data-symbol-motion="flutter"], [data-symbol-motion="steps"],
+    [data-symbol-motion="drop"], [data-symbol-motion="glimmer"]
+) .emphasisSymbols {
+    --meaning-glyph-size: 0.68em;
+    scale: 1.55;
+}
+
+:where([data-symbol-motion="envelope"], [data-symbol-motion="numeral"], [data-symbol-motion="ripple"],
+    [data-symbol-motion="scan"], [data-symbol-motion="frame"]) .emphasisSymbols {
+    scale: 1.25;
 }
 
 [data-symbol-motion="riverFlow"] .emphasisSymbols {
@@ -668,14 +716,14 @@
 [data-symbol-motion="frost"] .emphasisSymbols {
     inset-block-start: 30%;
 
-    &::before { font-size: 0.66em; animation-name: lyric-frost; }
+    &::before { font-size: 0.78em; animation-name: lyric-frost; }
 
     &::after {
-        width: 1.12em;
-        height: 0.44em;
-        background: radial-gradient(circle at 27% 31%, currentColor 0 5%, transparent 8%),
-            radial-gradient(circle at 53% 72%, currentColor 0 6%, transparent 9%),
-            radial-gradient(circle at 73% 23%, var(--meaning-start) 0 5%, transparent 8%);
+        width: 1.3em;
+        height: 0.55em;
+        background: radial-gradient(circle at 27% 31%, currentColor 0 7%, transparent 11%),
+            radial-gradient(circle at 53% 72%, currentColor 0 8%, transparent 12%),
+            radial-gradient(circle at 73% 23%, var(--meaning-start) 0 7%, transparent 11%);
         color: var(--meaning-end);
         content: "";
         animation-name: lyric-frost-dust;
@@ -687,8 +735,8 @@
     inset-inline-start: 46%;
 
     &::before, &::after {
-        width: 0.47em;
-        height: 0.67em;
+        width: 0.54em;
+        height: 0.74em;
         background: radial-gradient(ellipse at 50% 25%, currentColor 0 36%, transparent 42%) top / 100% 70% no-repeat,
             radial-gradient(ellipse at 50% 67%, currentColor 0 37%, transparent 44%) bottom / 70% 45% no-repeat;
         animation-name: lyric-footprint;
@@ -729,7 +777,7 @@
 
     &::before {
         width: 2.7em;
-        height: 0.22em;
+        height: 0.3em;
         background: linear-gradient(to right, transparent, var(--meaning-end) 45%, #fff9fe 72%, transparent);
         transform-origin: left;
     }
@@ -739,6 +787,7 @@
         height: auto;
         background: none;
         color: #fff5fb;
+        font-size: 0.72em;
         animation-name: lyric-gloss-star;
     }
 }
@@ -798,9 +847,9 @@
     &::before, &::after {
         width: 0.84em;
         height: 0.85em;
-        background: radial-gradient(circle at 23% 62%, currentColor 0 7%, transparent 11%),
-            radial-gradient(circle at 63% 23%, var(--meaning-midpoint) 0 9%, transparent 13%),
-            radial-gradient(circle at 84% 82%, var(--meaning-end) 0 7%, transparent 11%);
+        background: radial-gradient(circle at 23% 62%, currentColor 0 9%, transparent 14%),
+            radial-gradient(circle at 63% 23%, var(--meaning-midpoint) 0 11%, transparent 16%),
+            radial-gradient(circle at 84% 82%, var(--meaning-end) 0 9%, transparent 14%);
         animation-name: lyric-embers;
     }
 
@@ -1257,6 +1306,337 @@
     100% { opacity: 0; transform: translate(-50%, calc(var(--meaning-direction) * 45% - 90%)) scale(1.18, 0.86); }
 }
 
+[data-symbol-motion="drizzle"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 15%;
+
+    &::before, &::after {
+        width: 2.85em;
+        height: 1.16em;
+        background: repeating-linear-gradient(90deg, transparent 0 0.24em, currentColor 0.24em 0.33em, transparent 0.33em 0.57em);
+        mask-image: linear-gradient(transparent, #000 18% 70%, transparent);
+        animation-name: lyric-drizzle;
+    }
+
+    &::before { --rain-x: -68%; }
+    &::after { --rain-x: -27%; width: 1.93em; height: 0.72em; }
+}
+
+[data-symbol-motion="pageTurn"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 40%;
+
+    &::before {
+        width: 1.65em;
+        height: 1.02em;
+        border-radius: 0.13em 0.13em 0.23em 0.23em;
+        border: 1px solid var(--meaning-start);
+        background: linear-gradient(90deg, var(--meaning-end), var(--meaning-midpoint) 45%, #80718b 50%, var(--meaning-start) 54%, var(--meaning-midpoint));
+        box-shadow: 0 0 0.35em var(--meaning-end);
+        animation-name: lyric-book;
+    }
+
+    &::after {
+        width: 0.82em;
+        height: 0.98em;
+        background: repeating-linear-gradient(180deg, var(--meaning-start) 0 0.16em, var(--meaning-midpoint) 0.16em 0.2em);
+        border-radius: 0 0.13em 0.2em 0;
+        transform-origin: left center;
+        animation-name: lyric-page-turn;
+    }
+}
+
+[data-symbol-motion="bars"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 46%;
+
+    &::before {
+        width: 1.48em;
+        height: 0.91em;
+        border-block: 0.1em solid currentColor;
+        border-inline-start: 0.09em solid currentColor;
+        border-radius: 0.21em 0.21em 0.06em 0.06em;
+        background: repeating-linear-gradient(90deg, transparent 0 0.27em, currentColor 0.27em 0.37em);
+        box-shadow: 0 0 0.42em var(--meaning-end);
+        animation-name: lyric-bars;
+    }
+
+    &::after {
+        width: 0.3em;
+        height: 0.3em;
+        background: var(--meaning-midpoint);
+        border-radius: 0.05em;
+        animation-name: lyric-bar-lock;
+    }
+}
+
+[data-symbol-motion="boxOpen"] .emphasisSymbols,
+[data-symbol-motion="giftBox"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 49%;
+
+    &::before {
+        width: 1.26em;
+        height: 0.77em;
+        border-radius: 0.12em;
+        border: 1px solid var(--meaning-start);
+        background: var(--box-fill, linear-gradient(123deg, var(--meaning-midpoint) 47%, var(--meaning-end) 48%));
+        animation-name: lyric-box-body;
+    }
+
+    &::after {
+        width: 1.42em;
+        height: 0.28em;
+        border-radius: 0.06em;
+        background: var(--meaning-start);
+        box-shadow: 0 0 0.4em var(--meaning-end);
+        animation-name: lyric-box-lid;
+    }
+}
+
+[data-symbol-motion="giftBox"] .emphasisSymbols {
+    --box-fill: linear-gradient(90deg, var(--meaning-end) 35%, var(--meaning-start) 36% 63%, var(--meaning-midpoint) 64%);
+
+    &::after {
+        width: auto;
+        height: auto;
+        font-size: 0.76em;
+        background: none;
+        box-shadow: none;
+        animation-name: lyric-gift-spark;
+    }
+}
+
+[data-symbol-motion="chalk"] .emphasisSymbols {
+    inset-inline-start: 48%;
+    inset-block-start: 61%;
+
+    &::before {
+        width: 1.86em;
+        height: 0.31em;
+        border-radius: 46%;
+        background: repeating-linear-gradient(90deg, var(--meaning-start) 0 0.2em, var(--meaning-midpoint) 0.2em 0.23em);
+        transform-origin: left center;
+        animation-name: lyric-chalk-line;
+    }
+
+    &::after { animation-name: lyric-chalk-dust; }
+}
+
+[data-symbol-motion="lossFade"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 44%;
+
+    &::before, &::after {
+        width: 1.15em;
+        height: 0.74em;
+        background: radial-gradient(circle at 18% 20%, currentColor 0 9%, transparent 14%),
+            radial-gradient(circle at 43% 36%, var(--meaning-midpoint) 0 11%, transparent 15%),
+            radial-gradient(circle at 64% 61%, currentColor 0 8%, transparent 13%),
+            radial-gradient(circle at 81% 73%, var(--meaning-midpoint) 0 7%, transparent 11%);
+        animation-name: lyric-loss-fade;
+    }
+
+    &::before { --loss-x: -135%; --loss-y: 70%; }
+    &::after { --loss-x: 43%; --loss-y: 121%; }
+}
+
+[data-symbol-motion="sailFlag"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 33%;
+
+    &::before {
+        width: 1.44em;
+        height: 1.05em;
+        background: linear-gradient(108deg, var(--meaning-start), var(--meaning-midpoint) 32%, var(--meaning-end));
+        clip-path: polygon(0 0, 31% 14%, 67% 6%, 97% 20%, 75% 41%, 100% 61%, 64% 52%,
+            31% 65%, 8% 52%, 8% 100%, 0 100%);
+        transform-origin: left center;
+        animation-name: lyric-sail-flag;
+    }
+
+    &::after {
+        width: 1.5em;
+        height: 0.45em;
+        border-top: 1px solid currentColor;
+        border-radius: 50%;
+        animation-name: lyric-ground-ripple;
+    }
+}
+
+@keyframes lyric-drizzle {
+    0% { opacity: 0; transform: translate(var(--rain-x), -125%) skewX(-23deg) scaleY(0.65); }
+    28% { opacity: 0.89; }
+    63% { opacity: 0.73; }
+    100% { opacity: 0; transform: translate(calc(var(--rain-x) - 22%), 107%) skewX(-23deg) scaleY(1.21); }
+}
+
+@keyframes lyric-book {
+    0% { opacity: 0; transform: translate(-50%, -48%) scale(0.31) rotate(-12deg); }
+    32% { opacity: 0.96; transform: translate(-50%, -94%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -123%) scale(0.87) rotate(-8deg); }
+}
+
+@keyframes lyric-page-turn {
+    0% { opacity: 0; transform: translate(0, -92%) perspective(3em) rotateY(0); }
+    24% { opacity: 0.94; }
+    59% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(0, -118%) perspective(3em) rotateY(-153deg); }
+}
+
+@keyframes lyric-bars {
+    0% { opacity: 0; transform: translate(-50%, -74%) scaleX(1.6); }
+    39% { opacity: 0.95; transform: translate(-50%, -74%) scaleX(1); }
+    73% { opacity: 0.76; }
+    100% { opacity: 0; transform: translate(-50%, -58%) scaleX(0.91); }
+}
+
+@keyframes lyric-bar-lock {
+    0%, 25% { opacity: 0; transform: translate(-50%, -52%) scale(0.5); }
+    47% { opacity: 0.91; transform: translate(-50%, -52%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -35%) scale(0.7); }
+}
+
+@keyframes lyric-box-body {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.36); }
+    36% { opacity: 0.97; transform: translate(-50%, -60%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -88%) scale(0.81); }
+}
+
+@keyframes lyric-box-lid {
+    0% { opacity: 0; transform: translate(-50%, -185%) rotate(0) scale(0.45); }
+    39% { opacity: 0.94; transform: translate(-40%, -330%) rotate(21deg) scale(1.02); }
+    100% { opacity: 0; transform: translate(-27%, -420%) rotate(32deg) scale(0.76); }
+}
+
+@keyframes lyric-gift-spark {
+    0% { opacity: 0; transform: translate(-50%, -35%) rotate(-15deg) scale(0.23); }
+    37% { opacity: 0.97; transform: translate(-50%, -129%) rotate(16deg) scale(1.04); }
+    100% { opacity: 0; transform: translate(-45%, -200%) rotate(42deg) scale(0.67); }
+}
+
+@keyframes lyric-chalk-line {
+    0% { opacity: 0; transform: translate(-50%, -44%) rotate(-13deg) scaleX(0.09); }
+    43% { opacity: 0.94; transform: translate(-50%, -44%) rotate(-13deg) scaleX(1); }
+    100% { opacity: 0; transform: translate(-50%, -53%) rotate(-13deg) scaleX(1.02); }
+}
+
+@keyframes lyric-chalk-dust {
+    0% { opacity: 0; transform: translate(-0.77em, -0.15em) scale(0.4); }
+    40% { opacity: 0.99; transform: translate(0.8em, -0.41em) scale(1); }
+    100% { opacity: 0; transform: translate(1.4em, -1.01em) scale(0.56); }
+}
+
+@keyframes lyric-loss-fade {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.48); }
+    29% { opacity: 0.88; }
+    69% { opacity: 0.52; }
+    100% { opacity: 0; transform: translate(var(--loss-x), var(--loss-y)) scale(1.11); }
+}
+
+@keyframes lyric-sail-flag {
+    0% { opacity: 0; transform: translate(-53%, -52%) scale(0.39) rotate(-24deg); }
+    36% { opacity: 0.96; transform: translate(-51%, -89%) scale(1) rotate(-12deg) skewY(3deg); }
+    69% { opacity: 0.73; transform: translate(-26%, -97%) scale(0.94, 1) rotate(-6deg) skewY(-7deg); }
+    100% { opacity: 0; transform: translate(13%, -109%) scale(0.8) rotate(-14deg); }
+}
+
+[data-symbol-motion="voiceWave"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 38%;
+
+    &::before, &::after {
+        width: 2em;
+        height: 0.85em;
+        background: linear-gradient(100deg, var(--meaning-end), var(--meaning-start) 55%, var(--meaning-midpoint));
+        clip-path: polygon(0 47%, 12% 47%, 12% 36%, 17% 36%, 17% 61%, 25% 61%, 25% 23%, 31% 23%,
+            31% 76%, 41% 76%, 41% 5%, 47% 5%, 47% 94%, 56% 94%, 56% 22%, 62% 22%, 62% 72%,
+            72% 72%, 72% 37%, 77% 37%, 77% 59%, 85% 59%, 85% 47%, 100% 47%, 100% 54%, 0 54%);
+        animation-name: lyric-voice-wave;
+    }
+
+    &::before { --voice-y: -108%; }
+    &::after { --voice-y: -24%; width: 1.38em; height: 0.44em; }
+}
+
+[data-symbol-motion="eraseSweep"] .emphasisSymbols {
+    inset-inline-start: 44%;
+    inset-block-start: 58%;
+
+    &::before {
+        width: 1.25em;
+        height: 0.54em;
+        border-radius: 0.16em;
+        background: linear-gradient(105deg, var(--meaning-start) 46%, var(--meaning-midpoint) 47%, var(--meaning-end));
+        animation-name: lyric-eraser;
+    }
+
+    &::after {
+        width: 1.45em;
+        height: 0.52em;
+        background: radial-gradient(circle at 18% 57%, currentColor 0 7%, transparent 12%),
+            radial-gradient(circle at 45% 40%, var(--meaning-start) 0 7%, transparent 13%),
+            radial-gradient(circle at 77% 70%, currentColor 0 7%, transparent 12%);
+        animation-name: lyric-erase-dust;
+    }
+}
+
+[data-symbol-motion="dawnLight"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 47%;
+
+    &::before {
+        width: 1.08em;
+        height: 1.08em;
+        border-radius: 50%;
+        background: radial-gradient(circle at 44% 36%, var(--meaning-start) 14%, var(--meaning-midpoint) 51%, transparent 72%);
+        box-shadow: 0 0 0.57em var(--meaning-end);
+        animation-name: lyric-dawn-light;
+    }
+
+    &::after {
+        width: 2.1em;
+        height: 0.36em;
+        border-radius: 50%;
+        background: linear-gradient(90deg, transparent, var(--meaning-start), transparent);
+        animation-name: lyric-dawn-horizon;
+    }
+}
+
+@keyframes lyric-voice-wave {
+    0% { opacity: 0; transform: translate(-50%, var(--voice-y)) scale(0.5, 0.28); }
+    30% { opacity: 0.96; transform: translate(-50%, var(--voice-y)) scale(1, 1); }
+    52% { opacity: 0.76; transform: translate(-50%, var(--voice-y)) scale(1.1, 0.5); }
+    70% { transform: translate(-50%, var(--voice-y)) scale(1.14, 0.77); }
+    100% { opacity: 0; transform: translate(-50%, var(--voice-y)) scale(1.23, 0.2); }
+}
+
+@keyframes lyric-eraser {
+    0% { opacity: 0; transform: translate(-108%, -52%) rotate(-21deg) scale(0.51); }
+    24% { opacity: 0.96; }
+    63% { opacity: 0.86; transform: translate(31%, -80%) rotate(-16deg) scale(1); }
+    100% { opacity: 0; transform: translate(96%, -116%) rotate(-8deg) scale(0.74); }
+}
+
+@keyframes lyric-erase-dust {
+    0% { opacity: 0; transform: translate(-71%, -47%) scale(0.4); }
+    33% { opacity: 0.83; }
+    100% { opacity: 0; transform: translate(53%, -125%) scale(1.25); }
+}
+
+@keyframes lyric-dawn-light {
+    0% { opacity: 0; transform: translate(-50%, -8%) scale(0.42); }
+    39% { opacity: 0.95; transform: translate(-50%, -95%) scale(0.93); }
+    72% { opacity: 0.69; }
+    100% { opacity: 0; transform: translate(-50%, -171%) scale(1.22); }
+}
+
+@keyframes lyric-dawn-horizon {
+    0% { opacity: 0; transform: translate(-50%, -62%) scaleX(0.35); }
+    36% { opacity: 0.92; }
+    100% { opacity: 0; transform: translate(-50%, -102%) scaleX(1.31); }
+}
+
 @keyframes lyric-knot {
     from { opacity: 0; transform: translate(var(--travel-x), -0.5em) rotate(0deg) scale(0.5); }
     28% { opacity: 0.9; }
@@ -1544,6 +1924,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .modeNotice span { animation: none; }
     .skeleton span, .gap[data-active="true"] .dots i { animation: none; }
     .panel::before, .controls, .line, .dots, .gap[data-active="true"] .dots,
     .timed[data-following="true"]:not(:focus-visible) .line { transition: none; }

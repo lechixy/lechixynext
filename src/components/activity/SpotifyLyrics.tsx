@@ -16,6 +16,7 @@ type RequestState = Lyrics | { kind: "loading" } | { kind: "error"; retryAt?: nu
 type OnParticleTiming = (source: LyricParticleSource | null) => void;
 const particlePreference = "lechixy:presence:lyric-particles";
 const wordPreviewTime = 700;
+const lyricModeNoticeMs = 3800;
 const minimumBurstMs = 300;
 const minimumBurstSpacingMs = 360;
 const graphemeSegmenter = typeof Intl.Segmenter === "function"
@@ -119,6 +120,10 @@ function LyricsContent({ trackKey, query, playback, present, onParticleTiming }:
     const requestId = useRef(0);
     const retryAt = state.kind === "error" ? state.retryAt : undefined;
     const showScrollbar = useScrollIndicator();
+    const modeLabel = state.kind === "plain" ? "Plain lyrics" : state.kind === "timed"
+        ? state.lines.every(line => line.words) ? "Word by word"
+            : state.lines.some(line => line.words) ? "Word and line timing" : "Line by line"
+        : undefined;
 
     useLayoutEffect(() => {
         if (!present) return;
@@ -181,6 +186,7 @@ function LyricsContent({ trackKey, query, playback, present, onParticleTiming }:
                     <PlainLyricText text={state.text} />
                 </div>
             )}
+            {present && modeLabel && <LyricModeNotice key={modeLabel} label={modeLabel} />}
             {state.kind === "loading" && (
                 <div className={styles.skeleton} role="status" aria-label="Loading lyrics">
                     <span /><span /><span /><span /><span />
@@ -200,6 +206,42 @@ function LyricsContent({ trackKey, query, playback, present, onParticleTiming }:
             )}
         </>
     );
+}
+
+function LyricModeNotice({ label }: { label: string }) {
+    const region = useRef<HTMLDivElement>(null);
+    const [show, setShow] = useState(false);
+
+    useEffect(() => {
+        const anchor = region.current;
+        if (!anchor) return;
+        let inView = false;
+        let wasVisible = false;
+        let timer: number | undefined;
+        const syncVisibility = () => {
+            const visible = inView && !document.hidden;
+            if (visible === wasVisible) return;
+            wasVisible = visible;
+            window.clearTimeout(timer);
+            setShow(visible);
+            if (visible) timer = window.setTimeout(() => setShow(false), lyricModeNoticeMs);
+        };
+        const observer = new IntersectionObserver(entries => {
+            inView = (entries.at(-1)?.intersectionRatio ?? 0) >= 0.5;
+            syncVisibility();
+        }, { threshold: 0.5 });
+        observer.observe(anchor);
+        document.addEventListener("visibilitychange", syncVisibility);
+        return () => {
+            observer.disconnect();
+            document.removeEventListener("visibilitychange", syncVisibility);
+            window.clearTimeout(timer);
+        };
+    }, []);
+
+    return <div ref={region} className={styles.modeNotice} role="status">
+        {show && <span style={{ "--lyric-mode-time": `${lyricModeNoticeMs}ms` } as CSSProperties}>{label}</span>}
+    </div>;
 }
 
 function useScrollIndicator() {
@@ -402,7 +444,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             const remaining = cue ? Math.min(cue.endMs, row.endMs, next?.startMs ?? Infinity) - elapsed : 0;
             if (cue && remaining > 0) {
                 if (current !== emphasisRow || cueIndex !== emphasisIndex) {
-                    const canBurst = !reduceMotion && remaining >= minimumBurstMs && elapsed - cue.startMs < 140
+                    const canBurst = cue.particles && !reduceMotion && remaining >= minimumBurstMs && elapsed - cue.startMs < 140
                         && (now < lastBurstTime || now - lastBurstTime >= minimumBurstSpacingMs);
                     if (canBurst) lastBurstTime = now;
                     showEmphasis(current, cueIndex, remaining, canBurst ? Math.min(740, remaining * 0.94) : 0);

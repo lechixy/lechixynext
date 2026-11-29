@@ -10,7 +10,7 @@ const themes = {
     forever: { colors: ["#bffcfa", "#a797ff"], symbols: ["∞", "✧"], direction: -1 },
     time: { colors: ["#fff0ba", "#ffa974"], symbols: ["◷", "⌛"], direction: -1 },
     goodbye: { colors: ["#d1e5ff", "#bc9cec"], symbols: ["❋", "·"], direction: 1 },
-    death: { colors: ["#f0dfff", "#a9a9ef"], symbols: ["†", "◌"], direction: 1 },
+    death: { colors: ["#f0dfff", "#a9a9ef"], symbols: ["†", "◌"], direction: 1, motion: "fade" },
     cops: { colors: ["#a9dcff", "#ffa0ac"], symbols: ["ϟ", "◇"], direction: -1 },
     surprise: { colors: ["#fff1a2", "#ffc483"], symbols: ["!", "✦"], direction: -1 },
     disgust: { colors: ["#e4ffc0", "#a8ee86"], symbols: ["∼", "×"], direction: -1 },
@@ -64,8 +64,8 @@ const themes = {
     card: { colors: ["#e3f5ff", "#aab1fa"], symbols: ["▤", "✦"], direction: -1 },
     embrace: { colors: ["#ffe0e5", "#f6a4c7"], symbols: ["♡", "◌"], direction: -1 },
     curiosity: { colors: ["#f3e3ff", "#a9bbff"], symbols: ["?", "?"], direction: -1 },
-    heavy: { colors: ["#f2ddd9", "#b2a4c9"], symbols: ["◆", "↓"], direction: 1 },
-    light: { colors: ["#e1fbff", "#a9e9e3"], symbols: ["∿", "✧"], direction: -1 },
+    heavy: { colors: ["#f4dfdb", "#ae9ac2"], symbols: ["", ""], direction: 1, motion: "gravity" },
+    light: { colors: ["#e7fcff", "#9ce4e5"], symbols: ["❧", "·"], direction: -1, motion: "flutter" },
     angel: { colors: ["#fff8e7", "#d8beff"], symbols: ["◌", "✦"], direction: -1 },
     rhythm: { colors: ["#ffc8f3", "#b6a1f9"], symbols: ["♪", "♩"], direction: -1 },
     dice: { colors: ["#fff7e7", "#cab1ff"], symbols: ["⚄", "◆"], direction: -1 },
@@ -100,7 +100,7 @@ type ClassicTheme = keyof typeof themes;
 type AddedTheme = keyof typeof lyricThemes;
 type Theme = ClassicTheme | AddedTheme;
 type Emphasis = { start: number; end: number; theme: Theme };
-type Cue = Emphasis & { startMs: number; endMs: number; automatic: boolean };
+type Cue = Emphasis & { startMs: number; endMs: number; automatic: boolean; particles: boolean };
 type Piece = { text: string; words?: LyricWord[]; emphasis?: Cue };
 
 function positionWords(words?: LyricWord[]) {
@@ -134,7 +134,7 @@ const aliases: Record<ClassicTheme, string> = {
     forever: "forever|for ever|always|eternity|eternal|sonsuz|sonsuzluk|sonsuza dek|sonsuza kadar|ebedi|ebediyen|daima|her zaman",
     time: "time|times|clock|hour|hours|minute|minutes|second|seconds|zaman|zamanı|zamanım|saat|saatler|vakit|vakti|dakika|saniye",
     goodbye: "goodbye|goodbyes|good bye|bye|farewell|elveda|hoşça kal|hoşçakal|güle güle|veda|vedalaşmak",
-    death: "died|die|dying|dead|death|öldü|öldüm|öldün|ölür|ölmek|ölüm|ölü|ölüyorum",
+    death: "died|die|dying|dead|death|öldü|öldüm|öldün|ölür|ölmek|ölüm|ölü|ölüyorum|öldürmek|öldürdüm|öldürdün|öldürdü|killed|geber|gebermek|geberdi",
     cops: "cop|cops|police|polis|polisler|polislerim|polislerce",
     surprise: "ay|ayy|ayyy|hey|wow|whoa|no way|vay|vay be|vayy|oha|aman|yuh",
     disgust: "ew|eww|yuck|ugh|ıyy|ıy|iğrenç|iğreniyorum|tiksinti|tiksindim",
@@ -151,7 +151,7 @@ const aliases: Record<ClassicTheme, string> = {
     chaos: "chaos|chaotic|a mess|messy|all mixed up|tangled|confused|karmakarışık|karmaşık|karışık|allak bullak|darmadağın",
     alone: "alone|lonely|loneliness|all alone|by myself|yalnız|yalnızlık|tek başına|tek başımayım|bir başıma",
     steam: "steam|vapor|vapour|mist|buhar|buğu|buharlaşmak",
-    harm: "harm|harms|harmful|damage|damaged|hurt|hurts|loss|zarar|zararlı|hasar|ziyan|zarar ver",
+    harm: "harm|harms|harmful|damage|damaged|hurt|hurts|zarar|zararlı|hasar|ziyan|zarar ver",
     benefit: "benefit|benefits|helpful|useful|advantage|fayda|faydalı|yarar|yararlı|fayda sağla",
     call: "call|calls|calling|called|call me|ring me|phone|phone me|ara|beni ara|telefon et",
     interval: "break|pause|interval|intermission|take a break|mola|bir ara|ara sıra|ara ver|ara vermek",
@@ -174,8 +174,8 @@ const aliases: Record<ClassicTheme, string> = {
     violet: "menekşe|lavanta|mor gül|lavender|violet|violets|lilac|leylak|purple rose",
     daisy: "papatya|zambak|nergis|beyaz gül|sarı gül|daisy|daisies|lily|lilies|daffodil|white rose|yellow rose",
     tulip: "lale|lâle|karanfil|orkide|çiçek|çiçekler|tulip|tulips|carnation|orchid|flower|flowers|blossom",
-    blessing: "mübarek|maşallah|mâşallah|mashallah|masha allah|godbless|god bless|god bless you|bless you|blessed|blessing|allah korusun",
-    eye: "göz|gözler|gözüm|bak|bakış|bakmak|eye|eyes|look|looks|looking|look at me|gaze|glance",
+    blessing: "mübarek|maşallah|mâşallah|mashallah|masha allah|godbless|god bless|god bless you|bless|bless you|blessed|blessing|allah korusun",
+    eye: "göz|gözler|gözüm|bak|bakış|bakmak|eye|eyes|look|looks|looking|look at me|gaze|glance|see|seeing|seen|i see you|lay eyes on",
     dream: "hayal|hayâl|düş|rüya|rüyâ|dream|dreams|dreaming|fantasy|daydream",
     cold: "soğuk|serin|buz|cold|chilly|icy|freezing",
     warm: "sıcak|ılık|sıcacık|hot|warm|warmth",
@@ -187,9 +187,9 @@ const aliases: Record<ClassicTheme, string> = {
     money: "para|altın|kâr|nakit|money|cash|gold|golden|coins|profit",
     card: "kredi kartı|credit card|credit cards|bank card|debit card",
     embrace: "sarıl|sarılmak|sarıl bana|kucakla|kucaklamak|hug|hugs|hug me|embrace|hold me",
-    curiosity: "merak|merak et|merak ediyorum|nasıl|curious|curiosity|i wonder|how come|how",
-    heavy: "ağır|ağırdır|heavy|heavier|heaviest|weighty",
-    light: "hafif|hafifçe|lightweight|light as a feather|light weight|lighter",
+    curiosity: "merak|merak et|merak ediyorum|nasıl|curious|curiosity|wonder|wondering|i wonder|how come|how",
+    heavy: "ağır|ağırdır|ağır yük|ağırlık|heavy|heavier|heaviest|weighty|heavy weight",
+    light: "hafif|hafifçe|hafiflik|lightweight|light as a feather|light weight|lighter",
     angel: "angel|angels|angelic|guardian angel|melek|melekler|meleğim",
     rhythm: "beat|beats|the beat|rhythm|rhythms|ritim|ritim tut|tempo",
     dice: "zar|zarlar|zar at|dice|die roll|roll the dice",
@@ -281,6 +281,7 @@ const stretchableKeywords = new Map<string, { words: string[]; keyword: Keyword 
 let maxPhraseSize = 1;
 const themeStyles = new Map<Theme, LyricThemeStyle>(Object.entries(themes) as [ClassicTheme, LyricThemeStyle][]);
 const addedThemes = Object.entries(lyricThemes) as [AddedTheme, LyricThemeEntry][];
+const colorOnlyThemes = new Set<Theme>(addedThemes.filter(([, entry]) => entry.particles === false).map(([theme]) => theme));
 
 function runSignature(word: string) {
     return word.replace(repeatedLetters, "$1");
@@ -332,7 +333,7 @@ const turkishNouns: [Theme, string][] = [
     ["eye", "göz"], ["dream", "hayal hayâl düş rüya rüyâ"], ["cold", "soğuk soğuğ"],
     ["warm", "sıcak sıcağ"], ["blond", "sarışın"], ["auburn", "kumral"], ["brunette", "esmer"],
     ["hope", "umut umud ümit ümid"], ["gem", "pırlanta elmas mücevher"], ["money", "para altın kâr"],
-    ["curiosity", "merak merağ"], ["heavy", "ağır"], ["light", "hafif"], ["angel", "melek meleğ"],
+    ["curiosity", "merak merağ"], ["heavy", "ağır ağırlık ağırlığ"], ["light", "hafif hafiflik hafifliğ"], ["angel", "melek meleğ"],
     ["rhythm", "ritim ritm tempo"], ["dice", "zar"], ["poison", "zehir"],
     ["pink", "pembe"], ["blue", "mavi lacivert"], ["red", "kırmızı"], ["green", "yeşil"],
     ["yellow", "sarı"], ["purple", "mor"], ["orange", "turuncu"], ["white", "beyaz"],
@@ -384,7 +385,7 @@ for (const [theme, entry] of addedThemes) {
     for (const [prefix, stems] of entry.nounPhrases ?? []) addNounPhrase(theme, prefix, stems);
 }
 
-const frontHarmony = new Set(["alkol", "hayal", "hayâl", "helal", "helâl", "kabr", "kalp", "kalb", "kristal", "saat", "vakt", "yar", "yâr"]);
+const frontHarmony = new Set(["alkol", "haps", "hayal", "hayâl", "helal", "helâl", "kabr", "kalp", "kalb", "kristal", "saat", "vakt", "yar", "yâr"]);
 
 function harmony(stem: string) {
     const last = /[aeıioöuüâîû](?=[^aeıioöuüâîû]*$)/u.exec(stem)?.[0] ?? "a";
@@ -510,26 +511,30 @@ function verbForms(root: string) {
         const vowelFinal = vowel.test(stem.at(-1)!);
         const glide = vowelFinal ? "y" : "";
         const dental = /[fstkçşhp]$/u.test(stem) ? "t" : "d";
+        const vowelStem = stem === "kaybet" ? "kaybed" : stem;
         const progressiveStem = /[ae]$/u.test(stem) ? stem.slice(0, -1) + harmony(stem.slice(0, -1)).high
-            : vowelFinal ? stem : stem + high;
-        const future = `${stem}${glide}${low}c${low}`;
+            : vowelFinal ? stem : vowelStem + high;
+        const future = `${vowelStem}${glide}${low}c${low}`;
         const futurePersonVowel = harmony(future).high;
         const past = `${stem}${dental}${high}`;
         const reported = `${stem}m${high}ş`;
         const reportedPast = `${reported}t${high}`;
-        for (const nominal of [`m${low}`, `m${low}k`, `${glide}${high}ş`]) nominals.add(stem + nominal);
+        for (const nominal of [`m${low}`, `m${low}k`]) nominals.add(stem + nominal);
+        nominals.add(`${vowelStem}${glide}${high}ş`);
+        nominals.add(`${vowelStem}${glide}${low}n`);
         for (const ending of ["k", "ğ"]) {
             nominals.add(past + ending);
             nominals.add(future + ending);
         }
 
-        add(stem, ["", `m${low}k`, `${glide}${high}n`, `${glide}${high}n${high}z`, `s${high}n`, `s${high}nl${low}r`,
-            `${glide}${low}n`, `${glide}${high}p`, `${glide}${low}r${low}k`, `${glide}${high}nc${low}`]);
+        add(stem, ["", `m${low}k`, `s${high}n`, `s${high}nl${low}r`]);
+        add(vowelStem, [`${glide}${high}n`, `${glide}${high}n${high}z`, `${glide}${low}n`,
+            `${glide}${high}p`, `${glide}${low}r${low}k`, `${glide}${high}nc${low}`]);
         add(past, agreement(past, true));
         add(reported, agreement(reported, false));
         add(reportedPast, agreement(reportedPast, true));
         add(`${stem}s${low}`, agreement(`${stem}s${low}`, true));
-        add(`${stem}${glide}${low}`, [`y${futurePersonVowel}m`, `l${futurePersonVowel}m`]);
+        add(`${vowelStem}${glide}${low}`, [`y${futurePersonVowel}m`, `l${futurePersonVowel}m`]);
         addFinite(`${progressiveStem}yor`);
         addFinite(`${stem}m${low}l${low === "e" ? "i" : "ı"}`);
         add(`${future}k`, ["", `s${futurePersonVowel}n`, `s${futurePersonVowel}n${futurePersonVowel}z`, `l${low}r`, "ken", `m${futurePersonVowel}ş`]);
@@ -538,7 +543,7 @@ function verbForms(root: string) {
         add(futurePast, agreement(futurePast, true));
         if (stem === root) {
             const wideAorist = !narrowAorist.has(root) && (root.match(/[aeıioöuüâîû]/gu)?.length ?? 0) === 1;
-            addFinite(`${stem}${vowelFinal ? "" : wideAorist ? low : high}r`);
+            addFinite(`${vowelStem}${vowelFinal ? "" : wideAorist ? low : high}r`);
         } else {
             const afterLow = low === "e" ? "i" : "ı";
             add(stem, ["m", `y${afterLow}z`, "z", `zs${afterLow}n`, `zs${afterLow}n${afterLow}z`, `zl${low}r`, "zken", "dan", "den"]);
@@ -552,9 +557,10 @@ const verbNominals = new Map<string, Theme>();
 const ambiguousVerbForms = new Set(["kaç", "yan", "yanin"]);
 let maxVerbNominalLength = 0;
 const turkishVerbs: [Theme, string][] = [
-    ["love", "sev"], ["kiss", "öp öpüş"], ["fire", "yan yak tutuş"], ["death", "öl"],
+    ["love", "sev"], ["kiss", "öp öpüş"], ["fire", "yan yak tutuş"], ["death", "öl öldür geber"],
     ["embrace", "sarıl kucakla"], ["impact", "vur vurul"], ["falling", "düş"], ["sleep", "uyu"],
     ["listen", "dinle"], ["forget", "unut"], ["disappear", "kaybol"], ["speak", "konuş"],
+    ["heavy", "ağırlaş"], ["light", "hafifle"],
 ];
 for (const [theme, { verbs }] of addedThemes) {
     if (verbs) turkishVerbs.push([theme, verbs]);
@@ -763,6 +769,7 @@ export function prepareLyricEmphasis(line: LyricLine): { cues: Cue[]; pieces: Pi
         return {
             ...highlight,
             automatic: highlight.theme !== "person",
+            particles: !colorOnlyThemes.has(highlight.theme),
             startMs: firstWord ? divideWordTime(firstWord.word, highlight.start - firstWord.start) : fallbackTime(first),
             endMs: lastWord ? divideWordTime(lastWord.word, highlight.end - lastWord.start) : fallbackTime(last + 1),
         };

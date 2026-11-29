@@ -181,7 +181,10 @@ const motionLabels = {
     shards: "Kırılan parçalar", submerge: "Batış ve kabarcık", electric: "Elektrik", rebirth: "Küllerden yükseliş",
     sprout: "Filizlenme", pluck: "Tel titreşimi", iris: "İris", facets: "Dönen disko topu",
     interference: "Parazit", gravity: "Yerçekimi", spiral: "Sarmal", stitch: "Dikiş", terrain: "Ufuk çizgisi",
-    riverFlow: "Nehir akışı",
+    riverFlow: "Nehir akışı", drizzle: "Çisenti", pageTurn: "Sayfa çevirme", bars: "Parmaklık",
+    boxOpen: "Açılan kutu", giftBox: "Hediye parıltısı", chalk: "Tebeşir izi",
+    lossFade: "Dağılan izler", sailFlag: "Korsan bayrağı",
+    voiceWave: "Ses dalgası", eraseSweep: "Silgi", dawnLight: "Sabah ışığı",
 };
 const motionName = style => motionLabels[style.motion] ?? style.motion ?? "Varsayılan";
 const node = (tag, className = "", value = "") => {
@@ -449,7 +452,7 @@ function playDemo(now) {
             const remaining = cue.endMs - elapsed;
             activeLayer.style.setProperty("--meaning-onset-time", Math.min(185, remaining * .48) + "ms");
             activeLayer.dataset.emphasisActive = "true";
-            if (!reducedMotion.matches && remaining >= timing.minimumBurstMs
+            if (cue.particles && !reducedMotion.matches && remaining >= timing.minimumBurstMs
                 && elapsed - cue.startMs < 140 && elapsed - lastBurst >= timing.minimumBurstSpacingMs) {
                 lastBurst = elapsed;
                 activeLayer.style.setProperty("--meaning-burst-time", Math.min(740, remaining * .94) + "ms");
