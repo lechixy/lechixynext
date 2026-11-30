@@ -9,7 +9,7 @@ type SymbolMotion = "converge" | "split" | "interrupted" | "wave" | "pulse" | "b
     "shards" | "submerge" | "electric" | "rebirth" | "sprout" | "pluck" | "iris" | "facets" | "interference" |
     "gravity" | "spiral" | "stitch" | "terrain" | "riverFlow" |
     "drizzle" | "pageTurn" | "bars" | "boxOpen" | "giftBox" | "chalk" | "lossFade" | "sailFlag" |
-    "voiceWave" | "eraseSweep" | "dawnLight";
+    "voiceWave" | "eraseSweep" | "dawnLight" | "connector";
 
 export type LyricThemeStyle = {
     colors: readonly [string, string];
@@ -100,7 +100,7 @@ export const lyricThemes = {
     // Breath and voice
     breath: {
         style: { colors: ["#e5f9ff", "#a2cff4"], symbols: ["∿", "·"], direction: -1, motion: "wave" },
-        pairs: [["nefes", "breath"]], variants: ["breathing"], nouns: "nefes",
+        pairs: [["nefes", "breath"], ["nefes almak", "breathe"]], variants: ["breathes", "breathed", "breathing"], nouns: "nefes",
     },
     heartbeat: {
         style: { colors: ["#dcefff", "#9ebcf7"], symbols: ["◌", "·"], direction: -1, motion: "pulse" },
@@ -155,7 +155,7 @@ export const lyricThemes = {
     },
     wind: {
         style: { colors: ["#e6ffff", "#9cb6db"], symbols: ["≋", "·"], direction: -1, motion: "sweep" },
-        pairs: [["rüzgâr", "wind"], ["fırtına", "storm"], ["kasırga", "hurricane"], ["meltem", "breeze"]],
+        pairs: [["rüzgâr", "wind"], ["fırtına", "storm"], ["kasırga", "hurricane"], ["meltem", "breeze"], ["hava", "air"]],
         variants: ["rüzgar", "storms", "hurricanes", "tornado", "breezes", "sabah meltemi"], nouns: "rüzgâr rüzgar fırtına kasırga meltem",
     },
     rainbow: {
@@ -195,7 +195,7 @@ export const lyricThemes = {
     },
     depth: {
         style: { colors: ["#b8edfa", "#9298ff"], symbols: ["⌄", "·"], direction: 1, motion: "drop" },
-        pairs: [["derin", "deep"]], variants: ["derin derin"], nouns: "derin derinlik derinliğ",
+        pairs: [["derin", "deep"]], variants: ["derin derin", "deeper", "deepest"], nouns: "derin derinlik derinliğ",
     },
     lighthouse: {
         style: { colors: ["#ccfff2", "#89ddff"], symbols: ["", ""], direction: -1, motion: "scan" },
@@ -294,7 +294,7 @@ export const lyricThemes = {
     },
     mirage: {
         style: { colors: ["#e7e3ff", "#b396d7"], middle: "#dfb7e5", symbols: ["∿", "·"], direction: -1, motion: "mirage" },
-        pairs: [["serap", "mirage"]], variants: ["mirages"], nouns: "serap serab",
+        pairs: [["serap", "mirage"], ["yanılsama", "illusion"]], variants: ["mirages", "illusions"], nouns: "serap serab yanılsama",
     },
     echo: {
         style: { colors: ["#ece3ff", "#ad9be7"], symbols: ["", ""], direction: -1, motion: "ripple" },
@@ -337,8 +337,8 @@ export const lyricThemes = {
     // Music
     chorus: {
         style: { colors: ["#ffd1f3", "#c6a1ff"], symbols: ["♪", "✦"], direction: -1 },
-        pairs: [["nakarat", "chorus"], ["alkış", "applause"]],
-        variants: ["choruses", "alkışla", "alkışladılar"], nouns: "nakarat alkış",
+        pairs: [["nakarat", "chorus"], ["alkış", "applause"], ["şarkı söylemek", "sing"]],
+        variants: ["choruses", "alkışla", "alkışladılar", "sings", "singing", "singin'", "sang", "sung"], nouns: "nakarat alkış",
     },
     bass: {
         style: { colors: ["#f9c8f4", "#b498ff"], symbols: ["◌", ""], direction: -1, motion: "beat" },
@@ -635,7 +635,8 @@ export const lyricThemes = {
     // Writing and letters
     ink: {
         style: { colors: ["#dedcff", "#a1a2de"], symbols: ["", ""], direction: 1, motion: "ink" },
-        pairs: [["mürekkep", "ink"], ["kalem", "pen"], ["dolma kalem", "fountain pen"]], nouns: "mürekkep mürekkeb kalem",
+        pairs: [["mürekkep", "ink"], ["kalem", "pen"], ["dolma kalem", "fountain pen"], ["yazmak", "write"]],
+        variants: ["writes", "writing", "wrote", "written"], nouns: "mürekkep mürekkeb kalem",
     },
     letter: {
         style: { colors: ["#fff3db", "#cba6d2"], symbols: ["", ""], direction: -1, motion: "envelope" },
@@ -689,7 +690,7 @@ export const lyricThemes = {
     },
     life: {
         style: { colors: ["#f0ffd3", "#78ddac"], middle: "#c5f4a1", symbols: ["", ""], direction: -1, motion: "sprout" },
-        pairs: [["hayat", "life"], ["yaşam", "living"], ["ömür", "lifetime"], ["hayatım boyunca", "all my life"]],
+        pairs: [["hayat", "life"], ["yaşam", "living"], ["ömür", "lifetime"], ["hayatım boyunca", "all my life"], ["hayatta", "alive"]],
         variants: ["hayatım", "hayatımda", "ömür boyu", "ömrüm", "ömrünün sonuna kadar", "a whole lifetime", "my life", "new life", "lives"],
         nouns: "hayat yaşam ömür ömr",
     },

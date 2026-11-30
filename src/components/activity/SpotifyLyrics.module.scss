@@ -449,6 +449,7 @@
 }
 
 :where(.panel:not([data-word-preview="true"]) .line[aria-current="true"] .emphasis[data-emphasis-burst="true"],
+    .panel:not([data-word-preview="true"]) .line[aria-current="true"] .emphasis[data-symbol-motion="connector"][data-emphasis-active="true"],
     .effectWord[data-word-preview="true"]) > .emphasisSymbols {
     &::before {
         content: var(--meaning-symbol-first);
@@ -507,6 +508,58 @@
 [data-symbol-motion] .emphasisSymbols {
     // Empty glyphs let the ring, beam and frame use the pseudo-element as a CSS shape.
     &::before, &::after { transform-origin: center; }
+}
+
+.emphasis[data-symbol-motion="connector"] {
+    --meaning-burst-time: calc(var(--meaning-onset-time, 120ms) * 1.9);
+}
+
+[data-symbol-motion="connector"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 73%;
+    inline-size: 2em;
+    block-size: 0.48em;
+    translate: -50% 0;
+    scale: none;
+
+    &::before {
+        inset: 0;
+        background: linear-gradient(90deg, transparent, var(--meaning-end) 29%, var(--meaning-midpoint) 66%, var(--meaning-start));
+        clip-path: polygon(0 58%, 17% 69%, 35% 72%, 55% 59%, 76% 36%, 100% 8%,
+            100% 25%, 77% 54%, 56% 76%, 35% 88%, 17% 83%, 0 70%);
+        transform-origin: left;
+        animation-name: lyric-connector-trail;
+    }
+
+    &::after {
+        top: 0;
+        left: 0;
+        inline-size: 0.16em;
+        block-size: 0.16em;
+        font-size: inherit;
+        border-radius: 50%;
+        background: var(--meaning-start);
+        box-shadow: 0 0 0.34em 0.07em var(--meaning-midpoint);
+        translate: -50% -50%;
+        animation-name: lyric-connector-spark;
+        animation-duration: var(--meaning-burst-time);
+        animation-delay: 0ms;
+        animation-timing-function: linear;
+    }
+}
+
+@keyframes lyric-connector-trail {
+    0% { opacity: 0; transform: scaleX(0.42); }
+    38% { opacity: 0.9; }
+    70% { opacity: 0.72; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes lyric-connector-spark {
+    0% { opacity: 0; transform: translate(0, 0.31em) scale(0.55); }
+    28% { opacity: 1; transform: translate(0.56em, 0.39em); }
+    69% { opacity: 0.94; transform: translate(1.38em, 0.26em); }
+    100% { opacity: 0; transform: translate(2em, 0.08em) scale(0.55); }
 }
 
 [data-symbol-motion="envelope"] .emphasisSymbols::after { transform-origin: center top; }

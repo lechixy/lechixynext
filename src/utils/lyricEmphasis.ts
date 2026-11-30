@@ -768,7 +768,7 @@ export function prepareLyricEmphasis(line: LyricLine): { cues: Cue[]; pieces: Pi
         const lastWord = overlaps?.at(-1);
         return {
             ...highlight,
-            automatic: highlight.theme !== "person",
+            automatic: highlight.theme !== "person" || runSignature(spelling(line.text.slice(highlight.start, highlight.end))) === "me",
             particles: !colorOnlyThemes.has(highlight.theme),
             startMs: firstWord ? divideWordTime(firstWord.word, highlight.start - firstWord.start) : fallbackTime(first),
             endMs: lastWord ? divideWordTime(lastWord.word, highlight.end - lastWord.start) : fallbackTime(last + 1),

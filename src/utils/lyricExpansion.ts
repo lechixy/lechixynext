@@ -134,9 +134,9 @@ export const expandedLyricThemes = {
     },
     earth: {
         style: { colors: ["#fff0d3", "#c79a78"], middle: "#ddb48d", symbols: ["", "·"], direction: 1, motion: "terrain" },
-        pairs: [["kara toprak", "dark soil"], ["toprak", "soil"], ["bozkır", "steppe"], ["kumlu toprak", "sandy soil"]],
+        pairs: [["kara toprak", "dark soil"], ["toprak", "soil"], ["bozkır", "steppe"], ["kumlu toprak", "sandy soil"], ["tarla", "farm field"]],
         variants: ["yeryüzü", "toprağa karışmak", "toz toprak", "dust and dirt", "dirt", "steppes"],
-        nouns: "toprak toprağ bozkır yeryüz yeryüzü", nounPhrases: [["kara", "toprak toprağ"]],
+        nouns: "toprak toprağ bozkır yeryüz yeryüzü tarla", nounPhrases: [["kara", "toprak toprağ"]],
     },
     mountains: {
         style: { colors: ["#e8f9ff", "#9ea6cf"], middle: "#c8d3e5", symbols: ["", "·"], direction: -1, motion: "terrain" },
@@ -169,9 +169,9 @@ export const expandedLyricThemes = {
     },
     devotion: {
         style: { colors: ["#fff8dc", "#c1b7f8"], middle: "#ffe5a7", symbols: ["✧", "·"], direction: -1, motion: "radiance" },
-        pairs: [["dua", "prayer"], ["dua etmek", "pray"], ["inanç", "faith"], ["inancını koru", "keep the faith"]],
+        pairs: [["dua", "prayer"], ["dua etmek", "pray"], ["inanç", "faith"], ["inancını koru", "keep the faith"], ["inanmak", "believe"]],
         variants: ["dualar", "dua ediyorum", "dua ettim", "duanı ettin", "prays", "praying", "prayin'", "prayed", "prayers",
-            "iman", "amen", "hallelujah", "have faith"],
+            "iman", "amen", "hallelujah", "have faith", "believes", "believed", "believing"],
         nouns: "dua inanç inanc iman",
     },
     sanctuary: {
@@ -430,14 +430,14 @@ export const expandedLyricThemes = {
     },
     teacher: {
         style: { colors: ["#ecfff5", "#a5d6d7"], middle: "#c9f2ec", symbols: ["", "·"], direction: -1, motion: "chalk" },
-        pairs: [["öğretmen", "teacher"], ["öğretmenim", "my teacher"], ["kara tahta", "chalkboard"], ["tebeşir", "chalk"]],
-        variants: ["öğretmenler", "muallim", "teachers", "schoolteacher", "blackboard", "tahtaya yazmak", "feyz almak", "feyz aldım"],
-        nouns: "öğretmen muallim tebeşir", nounPhrases: [["kara", "tahta"]],
+        pairs: [["öğretmen", "teacher"], ["öğretmenim", "my teacher"], ["kara tahta", "chalkboard"], ["tebeşir", "chalk"], ["ders", "lesson"]],
+        variants: ["öğretmenler", "muallim", "teachers", "schoolteacher", "blackboard", "tahtaya yazmak", "feyz almak", "feyz aldım", "lessons"],
+        nouns: "öğretmen muallim tebeşir ders", nounPhrases: [["kara", "tahta"]],
     },
     loss: {
         style: { colors: ["#eee5ff", "#a698c6"], middle: "#cdbadd", symbols: ["", ""], direction: 1, motion: "lossFade" },
-        pairs: [["kaybetmek", "lose"], ["kaybettim", "I lost"], ["kayıp", "loss"], ["yitirmek", "lose something"]],
-        variants: ["kaybettin", "kaybetti", "kaybettik", "kaybederdin", "kaybedilenler", "yitirdim", "lost", "loses", "losing", "losses"],
+        pairs: [["kaybetmek", "lose"], ["kaybettim", "I lost"], ["kayıp", "loss"], ["yitirmek", "lose something"], ["kaybeden", "loser"]],
+        variants: ["kaybettin", "kaybetti", "kaybettik", "kaybederdin", "kaybedilenler", "yitirdim", "lost", "loses", "losing", "losses", "losers"],
         nouns: "kayıp kayb", verbs: "kaybet kaybedil yitir",
     },
     dust: {
@@ -624,5 +624,46 @@ export const expandedLyricThemes = {
         style: { colors: ["#ffe6ed", "#acafd9"], symbols: ["♡", "◇"], direction: 1, motion: "split" },
         pairs: [["sadece arkadaşız", "just friends"], ["arkadaş olarak", "as friends"]],
         variants: ["only friends", "we’re just friends", "we are just friends", "we're only friends", "yalnızca arkadaşız", "sadece arkadaş", "arkadaş kalalım", "let’s stay friends"],
+    },
+    never: {
+        style: { colors: ["#ede3ff", "#ab94bd"], symbols: ["⊘", ""], direction: 1, motion: "contract" },
+        pairs: [["asla", "never"]],
+    },
+    expectation: {
+        style: { colors: ["#fff1cf", "#b5b0ee"], symbols: ["◷", ""], direction: -1, motion: "orbit" },
+        pairs: [["beklenti", "expectation"]], variants: ["expectations"], nouns: "beklenti",
+    },
+    correct: {
+        style: { colors: ["#edffda", "#8adfbc"], symbols: ["✓", "✦"], direction: -1, motion: "glimmer" },
+        pairs: [["doğru", "correct"]],
+    },
+    this: {
+        style: { colors: ["#eff6ff", "#b6b8e8"], symbols: ["⌖", ""], direction: -1, motion: "steady" },
+        pairs: [["bu", "this"]], particles: false,
+    },
+    attempt: {
+        style: { colors: ["#fff3c0", "#9ad9ad"], symbols: ["↗", "·"], direction: -1, motion: "steps" },
+        pairs: [["denemek", "try"]], variants: ["tries", "tried", "trying", "tryin'"], verbs: "dene",
+    },
+    failure: {
+        style: { colors: ["#ffded2", "#b28ab4"], symbols: ["×", "⌄"], direction: 1, motion: "drop" },
+        pairs: [["başarısız olmak", "fail"], ["başarısızlık", "failure"]],
+        variants: ["fails", "failed", "failing", "failures"], nouns: "başarısızlık başarısızlığ",
+    },
+    snake: {
+        style: { colors: ["#e8ffc4", "#90c28a"], symbols: ["∿", "·"], direction: -1, motion: "wave" },
+        pairs: [["yılan", "snake"]], variants: ["snakes"], nouns: "yılan",
+    },
+    scorpion: {
+        style: { colors: ["#ffedb9", "#db8d8d"], symbols: ["♏︎", "⌁"], direction: 1, motion: "drop" },
+        pairs: [["akrep", "scorpion"]], variants: ["akrepler", "akreplerle", "scorpions"], nouns: "akrep akreb",
+    },
+    landmine: {
+        style: { colors: ["#fff1b3", "#f98a72"], symbols: ["⚠", "✷"], direction: 1, motion: "pulse" },
+        pairs: [["mayın", "landmine"]], variants: ["mayınlı", "landmines"], nouns: "mayın",
+    },
+    connector: {
+        style: { colors: ["#ddfaff", "#a5a9ff"], middle: "#b5e9ee", symbols: ["", ""], direction: -1, motion: "connector" },
+        pairs: [], variants: ["to"], particles: false,
     },
 } as const satisfies Record<string, LyricThemeEntry>;

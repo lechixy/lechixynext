@@ -184,7 +184,7 @@ const motionLabels = {
     riverFlow: "Nehir akışı", drizzle: "Çisenti", pageTurn: "Sayfa çevirme", bars: "Parmaklık",
     boxOpen: "Açılan kutu", giftBox: "Hediye parıltısı", chalk: "Tebeşir izi",
     lossFade: "Dağılan izler", sailFlag: "Korsan bayrağı",
-    voiceWave: "Ses dalgası", eraseSweep: "Silgi", dawnLight: "Sabah ışığı",
+    voiceWave: "Ses dalgası", eraseSweep: "Silgi", dawnLight: "Sabah ışığı", connector: "Işıklı bağlantı",
 };
 const motionName = style => motionLabels[style.motion] ?? style.motion ?? "Varsayılan";
 const node = (tag, className = "", value = "") => {
@@ -357,7 +357,7 @@ motion.addEventListener("change", updateFilter);
 expanded.addEventListener("change", updateFilter);
 
 const samples = [
-    [["Ride ", 0, 230], ["into ", 260, 570], ["moonlight", 600, 1420]],
+    [["(Ride ", 0, 230], ["to ", 260, 450], ["me)", 490, 1420]],
     [["Çok ", 1640, 1980], ["üşüyoruuum", 2020, 3370]],
 ];
 const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
