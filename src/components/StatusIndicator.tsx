@@ -26,9 +26,9 @@ const StatusIndicator = ({ status }: { status: string }) => {
             {status === "listening" && (
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
                     <circle cx="8" cy="8" r="8" fill="#1ed760" />
-                    <rect x="4" y="6.5" width="1.8" height="4.5" rx="0.9" fill="#0b0b0b" />
-                    <rect x="7.1" y="4.5" width="1.8" height="7" rx="0.9" fill="#0b0b0b" />
-                    <rect x="10.2" y="7.5" width="1.8" height="3.5" rx="0.9" fill="#0b0b0b" />
+                    <rect className="listening-bar" x="4" y="4.5" width="1.8" height="7" rx="0.9" fill="#0b0b0b" />
+                    <rect className="listening-bar" x="7.1" y="4.5" width="1.8" height="7" rx="0.9" fill="#0b0b0b" />
+                    <rect className="listening-bar" x="10.2" y="4.5" width="1.8" height="7" rx="0.9" fill="#0b0b0b" />
                 </svg>
             )}
             {status === "offline" && (
