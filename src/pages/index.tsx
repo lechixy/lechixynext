@@ -23,6 +23,7 @@ import Starfield from "components/Starfield";
 import { getPinnedProjects, PROJECTS_REVALIDATE_SECONDS } from "utils/githubProjects";
 import ClickSpark from "@/src/components/reactbits/ClickSpark";
 import Head from "next/head";
+import { useSpotifyFallback, withSpotifyFallback } from "utils/spotifyFallback";
 
 type HomeProps = { projects: Project[] | null };
 
@@ -153,8 +154,13 @@ const New: NextPage<HomeProps> = ({ projects }) => {
         };
     }, []);
 
-    const [data, setData] = useState<ApiRespond | null>(null);
-    const discordStatus = data?.discord_status ?? "offline";
+    const [lanyardData, setData] = useState<ApiRespond | null>(null);
+    // When Discord has no Spotify activity (for example Discord is closed), read it from the Spotify Web API instead.
+    const fallbackSpotify = useSpotifyFallback(lanyardData != null && !lanyardData.listening_to_spotify);
+    const data = useMemo(() => withSpotifyFallback(lanyardData, fallbackSpotify), [lanyardData, fallbackSpotify]);
+    const rawDiscordStatus = data?.discord_status ?? "offline";
+    // Discord offline but music still playing (from the Spotify fallback): show a listening badge instead.
+    const discordStatus = rawDiscordStatus === "offline" && data?.listening_to_spotify ? "listening" : rawDiscordStatus;
     const discordStatusLabel = statusLabels.get(discordStatus);
     const albumArtUrl = data?.listening_to_spotify ? data.spotify?.album_art_url : undefined;
     const [albumPalette, setAlbumPalette] = useState<{ url: string; palette: ReturnType<typeof getAlbumPalette> } | null>(null);
@@ -319,7 +325,7 @@ const New: NextPage<HomeProps> = ({ projects }) => {
                                 <div className={styles.overviewImage}>
                                     <img src="https://avatars.githubusercontent.com/u/51778131?v=4" className="rounded-full aspect-square" draggable={false} />
                                     <div className={styles.statusIndicator} role="img"
-                                        aria-label={`Discord status: ${discordStatusLabel ?? "Offline"}`}
+                                        aria-label={discordStatus === "listening" ? "Listening on Spotify" : `Discord status: ${discordStatusLabel ?? "Offline"}`}
                                         tabIndex={0} {...presenceTooltipAnchor(discordStatusLabel ?? "Offline")}>
                                         <StatusIndicator status={discordStatusLabel ? discordStatus : "offline"} />
                                     </div>

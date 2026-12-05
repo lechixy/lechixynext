@@ -1,0 +1,3 @@
+- Use `yarn`, the package manager set in package.json, for installs and scripts.
+- Regenerate `artifacts/presence-lyrics-effects.html` by running `node scripts/build-lyrics-preview.cjs`.
+- `next-env.d.ts` should not be edited.

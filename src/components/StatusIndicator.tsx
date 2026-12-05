@@ -3,6 +3,8 @@ export const statusLabels = new Map([
     ["idle", "Idle"],
     ["dnd", "Do not disturb"],
     ["offline", "Offline"],
+    // Not a Discord status: shown while Discord is offline but Spotify is playing.
+    ["listening", "Listening"],
 ]);
 
 const StatusIndicator = ({ status }: { status: string }) => {
@@ -19,6 +21,14 @@ const StatusIndicator = ({ status }: { status: string }) => {
             {status === "dnd" && (
                 <svg xmlns="http://www.w3.org/2000/svg" fill="#f04747" viewBox="0 0 310.285 310.285">
                     <path d="M155.143,0.001C69.597,0.001,0,69.597,0,155.143c0,85.545,69.597,155.142,155.143,155.142s155.143-69.597,155.143-155.142  C310.285,69.597,240.689,0.001,155.143,0.001z M244.143,171.498c0,4.411-3.589,8-8,8h-163c-4.411,0-8-3.589-8-8v-32  c0-4.411,3.589-8,8-8h163c4.411,0,8,3.589,8,8V171.498z" />
+                </svg>
+            )}
+            {status === "listening" && (
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                    <circle cx="8" cy="8" r="8" fill="#1ed760" />
+                    <rect x="4" y="6.5" width="1.8" height="4.5" rx="0.9" fill="#0b0b0b" />
+                    <rect x="7.1" y="4.5" width="1.8" height="7" rx="0.9" fill="#0b0b0b" />
+                    <rect x="10.2" y="7.5" width="1.8" height="3.5" rx="0.9" fill="#0b0b0b" />
                 </svg>
             )}
             {status === "offline" && (

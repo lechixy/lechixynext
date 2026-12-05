@@ -505,6 +505,49 @@
     100% { opacity: 0; transform: translate(-50%, -193%) scale(0.78); }
 }
 
+// "Allah": the calligraphic ﷲ rises softly above the word on a faint golden glow.
+[data-symbol-motion="calligraphy"] .emphasisSymbols {
+    inset-inline-start: 50%;
+    inset-block-start: 6%;
+    z-index: 1;
+    scale: none;
+
+    &::before {
+        color: var(--meaning-start);
+        font: 400 1.05em/1 "Noto Naskh Arabic", "Amiri", "Segoe UI", "Traditional Arabic", "Arabic Typesetting", serif;
+        text-shadow: 0 0 0.3em var(--meaning-middle, var(--meaning-end)), 0 0 0.8em var(--meaning-end);
+        white-space: nowrap;
+        animation-name: lyric-calligraphy;
+        animation-duration: calc(var(--meaning-burst-time) * 1.5);
+        animation-timing-function: cubic-bezier(0.22, 0.76, 0.3, 1);
+    }
+
+    &::after {
+        content: "";
+        width: 1.9em;
+        height: 0.9em;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--meaning-end) 42%, transparent), transparent);
+        animation-name: lyric-calligraphy-glow;
+        animation-duration: calc(var(--meaning-burst-time) * 1.5);
+        animation-delay: 0ms;
+        animation-timing-function: ease-out;
+    }
+}
+
+@keyframes lyric-calligraphy {
+    0% { opacity: 0; transform: translate(-50%, -40%) scale(0.86); filter: blur(3px); }
+    30% { opacity: 1; transform: translate(-50%, -100%) scale(1); filter: blur(0); }
+    72% { opacity: 0.95; transform: translate(-50%, -112%) scale(1); filter: blur(0); }
+    100% { opacity: 0; transform: translate(-50%, -128%) scale(1.02); filter: blur(1.5px); }
+}
+
+@keyframes lyric-calligraphy-glow {
+    0% { opacity: 0; transform: translate(-50%, -60%) scale(0.5); }
+    35% { opacity: 0.8; transform: translate(-50%, -105%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -125%) scale(1.25); }
+}
+
 [data-symbol-motion] .emphasisSymbols {
     // Empty glyphs let the ring, beam and frame use the pseudo-element as a CSS shape.
     &::before, &::after { transform-origin: center; }

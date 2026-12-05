@@ -27,7 +27,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local env files
+# local env files (Spotify secrets live here, never commit them)
+.env
+.env*.local
 .env.local
 .env.development.local
 .env.test.local

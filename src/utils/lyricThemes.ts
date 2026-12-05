@@ -9,7 +9,7 @@ type SymbolMotion = "converge" | "split" | "interrupted" | "wave" | "pulse" | "b
     "shards" | "submerge" | "electric" | "rebirth" | "sprout" | "pluck" | "iris" | "facets" | "interference" |
     "gravity" | "spiral" | "stitch" | "terrain" | "riverFlow" |
     "drizzle" | "pageTurn" | "bars" | "boxOpen" | "giftBox" | "chalk" | "lossFade" | "sailFlag" |
-    "voiceWave" | "eraseSweep" | "dawnLight" | "connector";
+    "voiceWave" | "eraseSweep" | "dawnLight" | "connector" | "calligraphy";
 
 export type LyricThemeStyle = {
     colors: readonly [string, string];
@@ -388,7 +388,11 @@ export const lyricThemes = {
     },
     god: {
         style: { colors: ["#fff7db", "#d9bdff"], symbols: ["◌", "✦"], direction: -1, motion: "pulse" },
-        pairs: [["tanrı", "god"]], variants: ["allah"], nouns: "tanrı",
+        pairs: [["tanrı", "god"]], nouns: "tanrı",
+    },
+    allah: {
+        style: { colors: ["#fff6d8", "#e8c77a"], middle: "#ffe9b0", symbols: ["ﷲ", ""], direction: -1, motion: "calligraphy" },
+        pairs: [], variants: ["allah", "allahım"],
     },
     invocation: {
         style: { colors: ["#fff7d3", "#acb9ff"], middle: "#ffe4a6", symbols: ["✦", ""], direction: -1, motion: "radiance" },
