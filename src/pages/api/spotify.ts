@@ -15,22 +15,35 @@ let token: TokenCache | null = null;
 
 const CACHE_HEADER = "public, max-age=0, s-maxage=4, stale-while-revalidate=6";
 
+/** Reads a variable, dropping whitespace and wrapping quotes that are easy to paste into a dashboard by mistake. */
+function readEnv(name: string): string | undefined {
+    const value = process.env[name]?.trim().replace(/^(['"])(.*)\1$/, "$2").trim();
+    return value || undefined;
+}
+
 async function getAccessToken(): Promise<string | null> {
-    const { SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH_TOKEN } = process.env;
-    if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REFRESH_TOKEN) return null;
+    const clientId = readEnv("SPOTIFY_CLIENT_ID");
+    const clientSecret = readEnv("SPOTIFY_CLIENT_SECRET");
+    const refreshToken = readEnv("SPOTIFY_REFRESH_TOKEN");
+    if (!clientId || !clientSecret || !refreshToken) return null;
     if (token && token.expires > Date.now()) return token.value;
 
     const response = await fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
         headers: {
-            Authorization: `Basic ${Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString("base64")}`,
+            Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`,
             "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: SPOTIFY_REFRESH_TOKEN }),
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
     });
     if (!response.ok) {
         token = null;
-        throw new Error(`Spotify token request failed with status ${response.status}`);
+        // Spotify's error code (invalid_grant, invalid_client...) and the value lengths say what is wrong
+        // without putting any secret in the logs.
+        const detail = await response.json().catch(() => null) as { error?: string; error_description?: string } | null;
+        throw new Error(`Spotify token request failed with status ${response.status}: ` +
+            `${detail?.error ?? "unknown"}${detail?.error_description ? ` (${detail.error_description})` : ""}; ` +
+            `lengths id=${clientId.length} secret=${clientSecret.length} refresh=${refreshToken.length}`);
     }
 
     const body = await response.json() as { access_token: string; expires_in: number };
