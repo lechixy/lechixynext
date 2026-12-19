@@ -44,8 +44,15 @@ export default function Starfield({ palette, albumColors, lyricParticleSource, p
         let speedMultiplier = 1;
         let inPresence = false;
         let scroll = scrollContainer.scrollTop;
+        // Read from scroll events, not every frame: reading scrollTop after other animations wrote styles forces a
+        // layout in the middle of the frame.
+        let scrollTarget = scroll;
         let previousFrame: number | undefined;
         let frame = 0;
+        const onScroll = () => {
+            scrollTarget = scrollContainer.scrollTop;
+            syncPresence();
+        };
         const syncPresence = () => {
             const bounds = presenceRef.current?.getBoundingClientRect();
             const center = height / 2;
@@ -107,7 +114,7 @@ export default function Starfield({ palette, albumColors, lyricParticleSource, p
             const targetSpeed = source ? source(Date.now()) : 1;
             speedMultiplier += (targetSpeed - speedMultiplier) * (1 - Math.exp(-delta * 8));
             elapsed += delta * speedMultiplier;
-            scroll += (scrollContainer.scrollTop - scroll) * (1 - Math.exp(-delta * 14));
+            scroll += (scrollTarget - scroll) * (1 - Math.exp(-delta * 14));
             blendColors(1 - Math.exp(-delta * 3.2));
             draw();
             frame = requestAnimationFrame(animate);
@@ -122,14 +129,14 @@ export default function Starfield({ palette, albumColors, lyricParticleSource, p
 
         resize();
         syncMotion();
-        scrollContainer.addEventListener("scroll", syncPresence, { passive: true });
+        scrollContainer.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", resize);
         reducedMotion.addEventListener("change", syncMotion);
 
         return () => {
             cancelAnimationFrame(frame);
             presenceResize.disconnect();
-            scrollContainer.removeEventListener("scroll", syncPresence);
+            scrollContainer.removeEventListener("scroll", onScroll);
             redrawStatic.current = null;
             window.removeEventListener("resize", resize);
             reducedMotion.removeEventListener("change", syncMotion);

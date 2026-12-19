@@ -20,6 +20,22 @@
     pointer-events: none;
 }
 
+.stage[data-backdrop="amoled"] { background: #000; }
+
+// A dark wash of the album colours (--home-* hold the cover's palette while music plays).
+.tint {
+    position: absolute;
+    inset: -8%;
+    background:
+        radial-gradient(ellipse at 28% 22%, color-mix(in srgb, var(--home-primary, #aecfff) 26%, transparent), transparent 62%),
+        radial-gradient(ellipse at 76% 78%, color-mix(in srgb, var(--home-secondary, #c9b6ff) 22%, transparent), transparent 64%),
+        radial-gradient(ellipse at 70% 18%, color-mix(in srgb, var(--home-tertiary, #ffc6e2) 14%, transparent), transparent 55%),
+        #05060b;
+    transform: scale(1.15);
+    will-change: transform;
+    pointer-events: none;
+}
+
 .vignette {
     position: absolute;
     inset: 0;

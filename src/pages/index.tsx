@@ -200,6 +200,8 @@ const New: NextPage<HomeProps> = ({ projects }) => {
         let interval: NodeJS.Timeout;
         let intervalTime: number;
         let ws: WebSocket;
+        // Set on unmount, so the close it causes does not open a new socket nobody closes.
+        let disposed = false;
 
         const connectToWebSocket = () => {
             Util.websocketlog("Trying to connect websocket...");
@@ -225,6 +227,7 @@ const New: NextPage<HomeProps> = ({ projects }) => {
                         intervalTime = jsConvert.d.heartbeat_interval;
                         ws.send(JSON.stringify(op2));
 
+                        clearInterval(interval);
                         interval = setInterval(sendHeartbeat, intervalTime);
                         break;
 
@@ -234,13 +237,14 @@ const New: NextPage<HomeProps> = ({ projects }) => {
                         let discordData: ApiRespond = jsConvert.d;
                         //discordData.github = github;
                         setData(discordData);
-                        console.log(discordData)
                         break;
                 }
             });
             ws.addEventListener("close", (close) => {
+                if (disposed) return;
                 if (close.code === 1000) {
-                    connectToWebSocket();
+                    clearInterval(interval);
+                    ws = connectToWebSocket();
                     return;
                 }
 
@@ -287,6 +291,7 @@ const New: NextPage<HomeProps> = ({ projects }) => {
         // })
 
         return () => {
+            disposed = true;
             ws.close(1000);
             clearInterval(interval);
         };

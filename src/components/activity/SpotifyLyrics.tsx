@@ -2,7 +2,9 @@ import {
     memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEventHandler, type Ref,
 } from "react";
 import { animate, useIsPresent, useReducedMotion } from "motion/react";
-import { PiCornersInFill, PiCornersOutFill, PiCubeFocusFill, PiQuotesFill, PiSparkleFill } from "react-icons/pi";
+import {
+    PiCircleFill, PiCornersInFill, PiCornersOutFill, PiCubeFocusFill, PiDropHalfFill, PiImageSquareFill, PiQuotesFill, PiSparkleFill,
+} from "react-icons/pi";
 import type { ApiRespond } from "utils/types";
 import { getPlainLyricEmphasis, prepareLyricEmphasis, splitLyricEffectWords } from "utils/lyricEmphasis";
 import {
@@ -10,7 +12,7 @@ import {
     type LyricLine, type LyricParticleSource, type LyricWord, type Lyrics,
 } from "utils/lyrics";
 import styles from "./SpotifyLyrics.module.scss";
-import TunnelLyrics from "./TunnelLyrics";
+import TunnelLyrics, { type TunnelBackdrop } from "./TunnelLyrics";
 import { lineAccents, renderLyricWords, themePresentation, type WordAccents } from "./lyricWords";
 
 type Playback = ApiRespond["spotify"]["timestamps"];
@@ -20,6 +22,13 @@ const particlePreference = "lechixy:presence:lyric-particles";
 const tunnelPreference = "lechixy:presence:lyric-tunnel";
 /** Set when the automatic tunnel ran too slowly here, so later visits start in the list view. */
 const tunnelTooSlow = "lechixy:presence:lyric-tunnel-slow";
+const tunnelBackdropPreference = "lechixy:presence:lyric-tunnel-backdrop";
+/** The tunnel background choices, in the order the button cycles through them. */
+const tunnelBackdrops: { value: TunnelBackdrop; label: string; icon: typeof PiCircleFill }[] = [
+    { value: "album", label: "Album cover", icon: PiImageSquareFill },
+    { value: "tint", label: "Album colours", icon: PiDropHalfFill },
+    { value: "amoled", label: "AMOLED black", icon: PiCircleFill },
+];
 
 /**
  * Whether to open in the tunnel view when the visitor hasn't chosen: only on devices that look able to
@@ -52,6 +61,7 @@ export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleR
     const [tunnel, setTunnel] = useState(false);
     /** True while the tunnel is on because of the device check rather than the visitor's own choice. */
     const [tunnelAuto, setTunnelAuto] = useState(false);
+    const [backdrop, setBackdrop] = useState<TunnelBackdrop>("album");
     const [fullscreen, setFullscreen] = useState(false);
     const present = useIsPresent();
     const panel = useRef<HTMLElement>(null);
@@ -66,6 +76,8 @@ export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleR
             const auto = chosen === null && tunnelByDefault();
             setTunnel(chosen === "on" || auto);
             setTunnelAuto(auto);
+            const savedBackdrop = window.localStorage.getItem(tunnelBackdropPreference);
+            if (tunnelBackdrops.some(option => option.value === savedBackdrop)) setBackdrop(savedBackdrop as TunnelBackdrop);
         } catch {
             // The default works with storage disabled.
         }
@@ -116,6 +128,19 @@ export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleR
         else void panel.current?.requestFullscreen().catch(() => {});
     };
 
+    const backdropIndex = tunnelBackdrops.findIndex(option => option.value === backdrop);
+    const backdropOption = tunnelBackdrops[backdropIndex];
+    const nextBackdrop = tunnelBackdrops[(backdropIndex + 1) % tunnelBackdrops.length];
+    const BackdropIcon = backdropOption.icon;
+    const cycleBackdrop = () => {
+        setBackdrop(nextBackdrop.value);
+        try {
+            window.localStorage.setItem(tunnelBackdropPreference, nextBackdrop.value);
+        } catch {
+            // The setting still works for the current view.
+        }
+    };
+
     const tunnelTooSlowHere = useCallback(() => {
         setTunnel(false);
         setTunnelAuto(false);
@@ -162,6 +187,13 @@ export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleR
                         {fullscreen ? <PiCornersInFill aria-hidden="true" /> : <PiCornersOutFill aria-hidden="true" />}
                     </button>
                 )}
+                {tunnel && (
+                    <button type="button" className={`${styles.action} ${styles.iconAction}`}
+                        aria-label={`Background: ${backdropOption.label}. Switch to ${nextBackdrop.label}`}
+                        title={`Background: ${backdropOption.label}`} onClick={cycleBackdrop}>
+                        <BackdropIcon aria-hidden="true" />
+                    </button>
+                )}
                 <button type="button" className={`${styles.action} ${styles.iconAction}`}
                     aria-label="Tunnel view" aria-pressed={tunnel} title="Tunnel view" onClick={toggleTunnel}>
                     <PiCubeFocusFill aria-hidden="true" />
@@ -175,14 +207,15 @@ export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleR
                 )}
             </div>
             <LyricsContent key={trackKey} trackKey={trackKey} query={query} playback={playback} present={present}
-                tunnel={tunnel} albumArt={albumArt} onTunnelSlow={tunnelAuto ? tunnelTooSlowHere : undefined}
+                tunnel={tunnel} albumArt={albumArt} backdrop={backdrop} onTunnelSlow={tunnelAuto ? tunnelTooSlowHere : undefined}
                 onParticleTiming={particles ? onParticleTiming : undefined} />
         </aside>
     );
 }
 
-function LyricsContent({ trackKey, query, playback, present, tunnel, albumArt, onTunnelSlow, onParticleTiming }: {
+function LyricsContent({ trackKey, query, playback, present, tunnel, albumArt, backdrop, onTunnelSlow, onParticleTiming }: {
     trackKey: string; query: string; playback: Playback; present: boolean; tunnel: boolean; albumArt?: string;
+    backdrop: TunnelBackdrop;
     onTunnelSlow?: () => void;
     onParticleTiming?: OnParticleTiming;
 }) {
@@ -251,7 +284,8 @@ function LyricsContent({ trackKey, query, playback, present, tunnel, albumArt, o
     return (
         <>
             {state.kind === "timed" && (tunnel
-                ? <TunnelLyrics lines={state.lines} playback={playback} albumArt={albumArt} onSlow={onTunnelSlow} />
+                ? <TunnelLyrics lines={state.lines} playback={playback} albumArt={albumArt} backdrop={backdrop}
+                    onSlow={onTunnelSlow} />
                 : <TimedLyrics lines={state.lines} playback={playback} present={present} onParticleTiming={onParticleTiming} />)}
             {state.kind === "plain" && (
                 <div className={`${styles.viewport} ${styles.plain}`} tabIndex={0} role="group" aria-label="Song lyrics"

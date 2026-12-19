@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
 import { prepareLyricEmphasis } from "utils/lyricEmphasis";
 import { getPlaybackElapsed, type LyricLine, type LyricWord } from "utils/lyrics";
@@ -235,10 +235,26 @@ const PROBE_FRAMES = 120;
 const SLOW_MEDIAN_MS = 1000 / 35;
 const SLOW_P90_MS = 50;
 
-export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
+/** What fills the stage behind the words: the blurred cover, pure black, or a dark wash of the album colours. */
+export type TunnelBackdrop = "album" | "amoled" | "tint";
+
+/** One step of a critically damped spring toward target, settling in roughly CAMERA_SMOOTH_MS. */
+const CAMERA_SMOOTH_MS = 240;
+function springTo(value: number, velocity: number, target: number, dt: number): [number, number] {
+    const omega = 2 / CAMERA_SMOOTH_MS;
+    const x = omega * dt;
+    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = value - target;
+    const temp = (velocity + omega * change) * dt;
+    const nextVelocity = (velocity - omega * temp) * decay;
+    return [target + (change + temp) * decay, nextVelocity];
+}
+
+export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode = "album", onSlow }: {
     lines: LyricLine[];
     playback: Playback;
     albumArt?: string;
+    backdrop?: TunnelBackdrop;
     /** Called once if the device can't keep the tunnel smooth while it is on screen. */
     onSlow?: () => void;
 }) {
@@ -246,7 +262,8 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
     useEffect(() => { onSlowRef.current = onSlow; }, [onSlow]);
     const stage = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const backdrop = useRef<HTMLImageElement>(null);
+    const backdrop = useRef<HTMLElement>(null);
+    const showCover = backdropMode === "album" && Boolean(albumArt);
     const items = useRef<(HTMLDivElement | null)[]>([]);
     const playbackRef = useRef(playback);
     const reduceMotion = useReducedMotion();
@@ -279,12 +296,46 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
         // The stars take the album colours the page already extracted (--home-primary/secondary/tertiary).
         let palette: Rgb[] = [WHITE, WHITE, WHITE];
         let paletteRead = -Infinity;
+        let streakStops: string[][] = [];
         const readPalette = (time: number) => {
             if (time - paletteRead < 500) return;
             paletteRead = time;
             const style = getComputedStyle(container);
             palette = ["--home-primary", "--home-secondary", "--home-tertiary"]
                 .map(name => toRgb(context, style.getPropertyValue(name).trim()) ?? WHITE);
+            // The colour stops are built once per palette; each star sets only its own alpha per frame.
+            streakStops = palette.map((color, tint) => [
+                rgba(palette[(tint + 1) % 3], 0),
+                rgba(color, 0.8),
+                rgba(lighten(color, 0.45), 1),
+            ]);
+        };
+
+        // Every unit is measured in one batch up front. Measuring a word the moment it appears forced a layout
+        // in the middle of the frame's style writes, which made the animation hitch.
+        const shown = new Set<number>();
+        const measureAll = () => {
+            fit.clear();
+            const list = items.current;
+            for (const item of list) {
+                if (!item) continue;
+                item.style.visibility = "hidden";
+                item.hidden = false;
+            }
+            list.forEach((item, index) => {
+                if (!item) return;
+                const itemWidth = item.offsetWidth;
+                fit.set(index, {
+                    scale: Math.min(1, (width * 0.82) / Math.max(1, itemWidth)),
+                    width: itemWidth,
+                    height: item.offsetHeight,
+                });
+            });
+            list.forEach((item, index) => {
+                if (!item) return;
+                item.style.visibility = "";
+                item.hidden = !shown.has(index);
+            });
         };
 
         const resize = () => {
@@ -294,10 +345,11 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
             height = Math.max(1, box.height);
             element.width = Math.round(width * ratio);
             element.height = Math.round(height * ratio);
-            baseSize = Math.min(72, Math.max(22, height * 0.16));
+            // Text grows with the stage, so full screen gets big type instead of the card's size.
+            baseSize = Math.min(170, Math.max(22, Math.min(height * 0.16, width * 0.125)));
             container.style.setProperty("--tunnel-font", `${baseSize}px`);
-            fit.clear();
-            const count = Math.round(Math.min(260, Math.max(80, (width * height) / 2600)));
+            measureAll();
+            const count = Math.round(Math.min(400, Math.max(80, (width * height) / 2600)));
             stars = Array.from({ length: count }, () => {
                 const star = { x: 0, y: 0, z: 0, tint: 0 };
                 spawnStar(star, false);
@@ -305,6 +357,7 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
             });
         };
         resize();
+        void document.fonts?.ready.then(() => { if (stage.current === container) measureAll(); });
         const observer = new ResizeObserver(resize);
         observer.observe(container);
 
@@ -336,11 +389,15 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
 
         let camX = 0;
         let camY = 0;
+        let camVX = 0;
+        let camVY = 0;
         let warp = 0;
+        let starSpeed = 1;
         let backdropBlur = -1;
         let last = performance.now();
         let frame = 0;
-        const shown = new Set<number>();
+        const visible = new Set<number>();
+        const writtenStyles: { filter: string; zIndex: string; sung: boolean; phase: number }[] = [];
         let activeCue: HTMLElement | null = null;
         let activeCueUnit = -1;
 
@@ -377,23 +434,28 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 if (units[index].startMs > now) { upcoming = index; break; }
                 if (now < units[index].endMs) active = index;
             }
-            // The camera aims at the sung word and starts turning to the next one just before it is due,
-            // so a new line's first word is already in frame when it lands.
-            const current = units[active] ?? units[upcoming];
-            const next = units[active >= 0 ? active + 1 : upcoming];
-            const lead = next && current !== next ? 1 - smoothstep(0, 450, next.startMs - now) : 0;
-            const aimX = current ? current.x + ((next?.x ?? current.x) - current.x) * lead : 0;
-            const aimY = current ? current.y + ((next?.y ?? current.y) - current.y) * lead : 0;
+            // The camera stays on the sung word, or on the last one in a gap, and glides to the next word so it
+            // arrives as that word is due. The glide takes the whole gap (at least 450ms, at most 1.6s), so after a
+            // line ends the camera keeps moving to the next line instead of jumping there.
+            const from = units[active] ?? units[upcoming - 1] ?? units[upcoming];
+            const to = units[active >= 0 ? active + 1 : upcoming];
+            let glide = 0;
+            if (from && to && from !== to) {
+                const window = Math.min(1600, Math.max(450, to.startMs - from.endMs + 450));
+                glide = smoothstep(to.startMs - window, to.startMs, now);
+            }
+            const aimX = from ? from.x + ((to?.x ?? from.x) - from.x) * glide : 0;
+            const aimY = from ? from.y + ((to?.y ?? from.y) - from.y) * glide : 0;
             const waiting = active < 0 ? (units[upcoming]?.startMs ?? now + WARP_GAP_MS * 2) - now : 0;
 
             // Instrumental gaps speed the stars up into warp streaks and pull focus away from the cover.
             const warpTarget = reduceMotion ? 0 : smoothstep(WARP_GAP_MS * 0.6, WARP_GAP_MS * 1.6, waiting);
             warp += (warpTarget - warp) * (1 - Math.exp(-dt / 450));
 
-            // The camera centres the sung word, so the line scrolls past like a teleprompter in depth.
-            const follow = 1 - Math.exp(-dt / 160);
-            camX += (aimX * width * 0.85 - camX) * follow;
-            camY += (aimY * height * 0.85 - camY) * follow;
+            // A critically damped spring follows the aim: it eases in and out of every move and never overshoots,
+            // where plain exponential smoothing started each move at full speed.
+            [camX, camVX] = springTo(camX, camVX, aimX * width * 0.85, dt);
+            [camY, camVY] = springTo(camY, camVY, aimY * height * 0.85, dt);
             const sway = reduceMotion ? 0 : 1;
             const viewX = camX + Math.sin(time / 3200) * width * 0.025 * sway;
             const viewY = camY + Math.cos(time / 4100) * height * 0.02 * sway;
@@ -402,10 +464,11 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
             if (backdrop.current) {
                 backdrop.current.style.transform =
                     `translate(${(-viewX * 0.15).toFixed(1)}px, ${(-viewY * 0.15).toFixed(1)}px) scale(1.15)`;
-                const blur = Math.round(14 + warp * 18);
+                // Only the cover is blurred; in the gaps it blurs further so the focus moves to the stars.
+                const blur = backdropMode === "album" ? Math.round(14 + warp * 18) : 0;
                 if (blur !== backdropBlur) {
                     backdropBlur = blur;
-                    backdrop.current.style.filter = `blur(${blur}px) saturate(1.2) brightness(0.55)`;
+                    backdrop.current.style.filter = blur ? `blur(${blur}px) saturate(1.2) brightness(0.55)` : "";
                 }
             }
 
@@ -420,14 +483,17 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 };
             };
 
-            // Stars: they move with the words, plus a kick on every new word and warp speed in the gaps.
+            // Stars: a steady flight that speeds up into warp in the gaps between lines.
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
             context.clearRect(0, 0, width, height);
             context.translate(centerX, centerY);
             context.rotate(tilt * Math.PI / 180);
             context.translate(-centerX, -centerY);
-            const kick = active >= 0 && !reduceMotion ? 0.8 * Math.exp(-(now - units[active].startMs) / 160) : 0;
-            const velocity = SPEED * (reduceMotion ? 0.25 : 1 + kick + warp * 3.2);
+            // The star speed eases toward its target (cruise, or warp in the gaps) over most of a second, so it
+            // never jumps with each word.
+            const targetSpeed = reduceMotion ? 0.25 : 1 + warp * 2.4;
+            starSpeed += (targetSpeed - starSpeed) * (1 - Math.exp(-dt / 700));
+            const velocity = SPEED * starSpeed;
             context.lineCap = "round";
             readPalette(time);
             for (const star of stars) {
@@ -441,9 +507,11 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 if (alpha <= 0.02 || head.x < -40 || head.x > width + 40 || head.y < -40 || head.y > height + 40) continue;
                 // Each streak runs from one album colour at the tail into a brighter neighbouring colour at the head.
                 const gradient = context.createLinearGradient(tail.x, tail.y, head.x, head.y);
-                gradient.addColorStop(0, rgba(palette[(star.tint + 1) % 3], 0));
-                gradient.addColorStop(0.55, rgba(palette[star.tint], alpha * 0.8));
-                gradient.addColorStop(1, rgba(lighten(palette[star.tint], 0.45), alpha));
+                const stops = streakStops[star.tint];
+                gradient.addColorStop(0, stops[0]);
+                gradient.addColorStop(0.55, stops[1]);
+                gradient.addColorStop(1, stops[2]);
+                context.globalAlpha = alpha;
                 context.strokeStyle = gradient;
                 context.lineWidth = Math.min(4, 0.9 + head.scale * 2);
                 context.beginPath();
@@ -451,9 +519,9 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 context.lineTo(head.x + 0.01, head.y);
                 context.stroke();
             }
+            context.globalAlpha = 1;
 
             // Words: placed in depth, with the time fed to the shared CSS for the sung-progress gradient and letters.
-            const visible = new Set<number>();
             let sungBox: { x: number; y: number; width: number; height: number } | null = null;
             for (let index = Math.max(0, (active >= 0 ? active : upcoming) - 6); index < units.length && index >= 0; index++) {
                 const unit = units[index];
@@ -514,11 +582,25 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                     `rotate(${tilt.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
                 if (unit.backing) alpha *= 0.8;
                 item.style.opacity = alpha.toFixed(3);
-                item.style.filter = blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : "";
-                item.style.zIndex = String(Math.round(5000 - z));
-                item.style.setProperty("--lyric-ms", String(now));
-                if (index === active) item.dataset.sung = "true";
-                else delete item.dataset.sung;
+                // Filter, stacking and the sung time change the item's styles, so they are written only when they change.
+                // The time matters only while the word is sung (and once right after, to finish its sweep).
+                const filter = blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : "";
+                const zIndex = String(Math.round(5000 - z));
+                const sung = index === active;
+                const written = writtenStyles[index] ??= { filter: "", zIndex: "", sung: false, phase: -1 };
+                if (written.filter !== filter) item.style.filter = written.filter = filter;
+                if (written.zIndex !== zIndex) item.style.zIndex = written.zIndex = zIndex;
+                // Before its start or after its end a word's sweep does not change, so one write covers that phase.
+                const phase = now < unit.startMs ? 0 : now <= unit.endMs ? 1 : 2;
+                if (phase === 1 || written.phase !== phase) {
+                    item.style.setProperty("--lyric-ms", String(now));
+                    written.phase = phase;
+                }
+                if (written.sung !== sung) {
+                    written.sung = sung;
+                    if (sung) item.dataset.sung = "true";
+                    else delete item.dataset.sung;
+                }
             }
             for (const index of shown) {
                 if (visible.has(index)) continue;
@@ -526,6 +608,7 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 const item = items.current[index];
                 if (item) item.hidden = true;
             }
+            visible.clear();
 
             // Lyric themes light up and burst while their phrase is sung, as in the list view.
             const cue = units[active]?.cue;
@@ -546,12 +629,16 @@ export function TunnelLyrics({ lines, playback, albumArt, onSlow }: {
                 if (item) item.hidden = true;
             }
         };
-    }, [units, reduceMotion]);
+    }, [units, reduceMotion, backdropMode]);
 
     return (
-        <div ref={stage} className={styles.stage} role="group" aria-label="Song lyrics, tunnel view">
-            {albumArt && <img ref={backdrop} className={styles.backdrop} src={albumArt} alt="" aria-hidden="true" />}
-            <div className={styles.vignette} aria-hidden="true" />
+        <div ref={stage} className={styles.stage} role="group" aria-label="Song lyrics, tunnel view"
+            data-backdrop={showCover ? "album" : backdropMode === "album" ? "tint" : backdropMode}>
+            {showCover && <img ref={backdrop as RefObject<HTMLImageElement>} className={styles.backdrop}
+                src={albumArt} alt="" aria-hidden="true" />}
+            {!showCover && backdropMode !== "amoled" && <div ref={backdrop as RefObject<HTMLDivElement>}
+                className={styles.tint} aria-hidden="true" />}
+            {backdropMode !== "amoled" && <div className={styles.vignette} aria-hidden="true" />}
             <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
             <div className={styles.words} aria-hidden="true">
                 {units.map((unit, index) => (

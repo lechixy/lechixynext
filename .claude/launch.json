@@ -6,6 +6,12 @@
       "runtimeExecutable": "yarn",
       "runtimeArgs": ["dev", "-p", "3130"],
       "port": 3130
+    },
+    {
+      "name": "prod",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": ["start", "-p", "3131"],
+      "port": 3131
     }
   ]
 }
