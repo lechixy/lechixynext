@@ -2,29 +2,45 @@ import {
     memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEventHandler, type Ref,
 } from "react";
 import { animate, useIsPresent, useReducedMotion } from "motion/react";
-import { PiQuotesFill, PiSparkleFill } from "react-icons/pi";
+import { PiCornersInFill, PiCornersOutFill, PiCubeFocusFill, PiQuotesFill, PiSparkleFill } from "react-icons/pi";
 import type { ApiRespond } from "utils/types";
-import { getLyricTheme, getPlainLyricEmphasis, prepareLyricEmphasis, splitLyricEffectWords } from "utils/lyricEmphasis";
+import { getPlainLyricEmphasis, prepareLyricEmphasis, splitLyricEffectWords } from "utils/lyricEmphasis";
 import {
     fetchLyrics, findLyricLine, getPlaybackElapsed, lyricDisplayEnd, lyricParticleSpeed, lyricRows, LyricsRateLimit, readCachedLyrics,
     type LyricLine, type LyricParticleSource, type LyricWord, type Lyrics,
 } from "utils/lyrics";
 import styles from "./SpotifyLyrics.module.scss";
+import TunnelLyrics from "./TunnelLyrics";
+import { lineAccents, renderLyricWords, themePresentation, type WordAccents } from "./lyricWords";
 
 type Playback = ApiRespond["spotify"]["timestamps"];
 type RequestState = Lyrics | { kind: "loading" } | { kind: "error"; retryAt?: number };
 type OnParticleTiming = (source: LyricParticleSource | null) => void;
 const particlePreference = "lechixy:presence:lyric-particles";
+const tunnelPreference = "lechixy:presence:lyric-tunnel";
+/** Set when the automatic tunnel ran too slowly here, so later visits start in the list view. */
+const tunnelTooSlow = "lechixy:presence:lyric-tunnel-slow";
+
+/**
+ * Whether to open in the tunnel view when the visitor hasn't chosen: only on devices that look able to
+ * run it smoothly. The tunnel also measures its own frame rate and falls back to the list if it stutters.
+ */
+function tunnelByDefault() {
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    if (nav.connection?.saveData) return false;
+    if ((nav.hardwareConcurrency ?? 4) < 6) return false;
+    if (nav.deviceMemory !== undefined && nav.deviceMemory < 4) return false;
+    return window.localStorage.getItem(tunnelTooSlow) !== "true";
+}
 const wordPreviewTime = 700;
 const lyricModeNoticeMs = 3800;
 const minimumBurstMs = 300;
 const minimumBurstSpacingMs = 360;
-const graphemeSegmenter = typeof Intl.Segmenter === "function"
-    ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
-    : null;
 
-export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onToggle, onParticleTiming }: {
+export function SpotifyLyrics({ id, trackKey, query, playback, albumArt, toggleRef, onToggle, onParticleTiming }: {
     id: string;
+    albumArt?: string;
     trackKey: string;
     query: string;
     playback: Playback;
@@ -33,6 +49,10 @@ export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onTogg
     onParticleTiming?: OnParticleTiming;
 }) {
     const [particles, setParticles] = useState(true);
+    const [tunnel, setTunnel] = useState(false);
+    /** True while the tunnel is on because of the device check rather than the visitor's own choice. */
+    const [tunnelAuto, setTunnelAuto] = useState(false);
+    const [fullscreen, setFullscreen] = useState(false);
     const present = useIsPresent();
     const panel = useRef<HTMLElement>(null);
     const preview = useRef<HTMLButtonElement | null>(null);
@@ -42,11 +62,20 @@ export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onTogg
     useEffect(() => {
         try {
             setParticles(window.localStorage.getItem(particlePreference) !== "off");
+            const chosen = window.localStorage.getItem(tunnelPreference);
+            const auto = chosen === null && tunnelByDefault();
+            setTunnel(chosen === "on" || auto);
+            setTunnelAuto(auto);
         } catch {
             // The default works with storage disabled.
         }
     }, []);
     useEffect(() => () => window.clearTimeout(touchTimer.current), []);
+    useEffect(() => {
+        const update = () => setFullscreen(document.fullscreenElement === panel.current && panel.current !== null);
+        document.addEventListener("fullscreenchange", update);
+        return () => document.removeEventListener("fullscreenchange", update);
+    }, []);
     useLayoutEffect(() => {
         if (panel.current) panel.current.inert = !present;
     }, [present]);
@@ -70,8 +99,37 @@ export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onTogg
         }
     };
 
+    const toggleTunnel = () => {
+        const enabled = !tunnel;
+        setTunnel(enabled);
+        setTunnelAuto(false);
+        if (!enabled && document.fullscreenElement === panel.current) void document.exitFullscreen().catch(() => {});
+        try {
+            window.localStorage.setItem(tunnelPreference, enabled ? "on" : "off");
+        } catch {
+            // The setting still works for the current view.
+        }
+    };
+
+    const toggleFullscreen = () => {
+        if (document.fullscreenElement === panel.current) void document.exitFullscreen().catch(() => {});
+        else void panel.current?.requestFullscreen().catch(() => {});
+    };
+
+    const tunnelTooSlowHere = useCallback(() => {
+        setTunnel(false);
+        setTunnelAuto(false);
+        if (document.fullscreenElement === panel.current) void document.exitFullscreen().catch(() => {});
+        try {
+            window.localStorage.setItem(tunnelTooSlow, "true");
+        } catch {
+            // The list view still takes over for this visit.
+        }
+    }, []);
+
     return (
         <aside ref={panel} id={id} className={styles.panel} aria-label="Lyrics" data-touch-controls={touchControls}
+            data-tunnel={tunnel || undefined}
             aria-hidden={!present || undefined}
             onClick={event => {
                 if (!present || !(event.target instanceof Element)) return;
@@ -97,7 +155,18 @@ export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onTogg
                     aria-label="Hide lyrics" title="Hide lyrics" aria-controls={id} onClick={onToggle}>
                     <PiQuotesFill aria-hidden="true" />
                 </button>
-                {onParticleTiming && (
+                {tunnel && typeof document !== "undefined" && document.fullscreenEnabled && (
+                    <button type="button" className={`${styles.action} ${styles.iconAction}`}
+                        aria-label={fullscreen ? "Exit full screen" : "Full screen"} aria-pressed={fullscreen}
+                        title={fullscreen ? "Exit full screen" : "Full screen"} onClick={toggleFullscreen}>
+                        {fullscreen ? <PiCornersInFill aria-hidden="true" /> : <PiCornersOutFill aria-hidden="true" />}
+                    </button>
+                )}
+                <button type="button" className={`${styles.action} ${styles.iconAction}`}
+                    aria-label="Tunnel view" aria-pressed={tunnel} title="Tunnel view" onClick={toggleTunnel}>
+                    <PiCubeFocusFill aria-hidden="true" />
+                </button>
+                {onParticleTiming && !tunnel && (
                     <button type="button" className={`${styles.action} ${styles.particles}`}
                         aria-label="Sync stars to lyrics" aria-pressed={particles}
                         title="Sync stars to lyrics" onClick={toggleParticles}>
@@ -106,13 +175,16 @@ export function SpotifyLyrics({ id, trackKey, query, playback, toggleRef, onTogg
                 )}
             </div>
             <LyricsContent key={trackKey} trackKey={trackKey} query={query} playback={playback} present={present}
+                tunnel={tunnel} albumArt={albumArt} onTunnelSlow={tunnelAuto ? tunnelTooSlowHere : undefined}
                 onParticleTiming={particles ? onParticleTiming : undefined} />
         </aside>
     );
 }
 
-function LyricsContent({ trackKey, query, playback, present, onParticleTiming }: {
-    trackKey: string; query: string; playback: Playback; present: boolean; onParticleTiming?: OnParticleTiming;
+function LyricsContent({ trackKey, query, playback, present, tunnel, albumArt, onTunnelSlow, onParticleTiming }: {
+    trackKey: string; query: string; playback: Playback; present: boolean; tunnel: boolean; albumArt?: string;
+    onTunnelSlow?: () => void;
+    onParticleTiming?: OnParticleTiming;
 }) {
     const [state, setState] = useState<RequestState>({ kind: "loading" });
     const [attempt, setAttempt] = useState(0);
@@ -178,8 +250,9 @@ function LyricsContent({ trackKey, query, playback, present, onParticleTiming }:
 
     return (
         <>
-            {state.kind === "timed" && <TimedLyrics lines={state.lines} playback={playback} present={present}
-                onParticleTiming={onParticleTiming} />}
+            {state.kind === "timed" && (tunnel
+                ? <TunnelLyrics lines={state.lines} playback={playback} albumArt={albumArt} onSlow={onTunnelSlow} />
+                : <TimedLyrics lines={state.lines} playback={playback} present={present} onParticleTiming={onParticleTiming} />)}
             {state.kind === "plain" && (
                 <div className={`${styles.viewport} ${styles.plain}`} tabIndex={0} role="group" aria-label="Song lyrics"
                     onScroll={event => showScrollbar(event.currentTarget)}>
@@ -254,20 +327,6 @@ function useScrollIndicator() {
     };
 }
 
-function themePresentation(emphasis: Parameters<typeof getLyricTheme>[0]) {
-    const { colors, symbols, direction, middle, motion } = getLyricTheme(emphasis);
-    return {
-        "data-symbol-motion": motion,
-        style: {
-            "--meaning-start": colors[0],
-            "--meaning-end": colors[1],
-            "--meaning-middle": middle,
-            "--meaning-symbol-first": JSON.stringify(symbols[0]),
-            "--meaning-symbol-second": JSON.stringify(symbols[1]),
-            "--meaning-direction": direction,
-        } as CSSProperties,
-    };
-}
 
 const PlainLyricText = memo(function PlainLyricText({ text }: { text: string }) {
     const highlights = getPlainLyricEmphasis(text);
@@ -283,15 +342,6 @@ const PlainLyricText = memo(function PlainLyricText({ text }: { text: string }) 
     </>;
 });
 
-type WordAccents = { threshold: number; ending?: LyricWord };
-
-function renderLyricWords(text: string, words?: LyricWord[], accents?: WordAccents) {
-    const ending = accents?.ending;
-    return words?.map((word, index) => (
-        <SungWord word={word} sustained={word.endMs - word.startMs >= (accents?.threshold ?? Infinity)}
-            heldEnding={Boolean(ending && word.startMs === ending.startMs && word.endMs === ending.endMs)} key={index} />
-    )) ?? text;
-}
 
 const InteractiveLyricWords = memo(function InteractiveLyricWords({ text, words, accents }: {
     text: string; words?: LyricWord[]; accents?: WordAccents;
@@ -531,16 +581,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
 const LyricRow = memo(function LyricRow({ line, presentation, active, distance }: {
     line: LyricLine; presentation: ReturnType<typeof prepareLyricEmphasis>; active: boolean; distance: number;
 }) {
-    const accents = useMemo(() => {
-        const voiced = line.words?.filter(word => /\p{L}/u.test(word.text)) ?? [];
-        const durations = voiced.map(word => word.endMs - word.startMs).sort((a, b) => a - b);
-        const typical = durations.length > 1 ? durations[Math.floor((durations.length - 1) / 2)] : 600;
-        const ending = voiced.at(-1);
-        return {
-            threshold: Math.max(650, typical * 1.45),
-            ending: ending && ending.endMs - ending.startMs >= Math.max(550, typical * 1.35) ? ending : undefined,
-        };
-    }, [line.words]);
+    const accents = useMemo(() => lineAccents(line), [line]);
     let cueIndex = 0;
 
     return (
@@ -562,27 +603,3 @@ const LyricRow = memo(function LyricRow({ line, presentation, active, distance }
     );
 });
 
-const SungWord = memo(function SungWord({ word, sustained, heldEnding }: {
-    word: LyricWord; sustained: boolean; heldEnding: boolean;
-}) {
-    const { text, startMs, endMs } = word;
-    const core = text.trim();
-    const timing = { "--word-start": startMs, "--word-length": Math.max(1, endMs - startMs) } as CSSProperties;
-    if ((!sustained && !heldEnding) || !core) return <span className={styles.word} style={timing}>{text}</span>;
-
-    const start = text.indexOf(core);
-    const letters = graphemeSegmenter && /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{P}\p{N}]+$/u.test(core)
-        ? Array.from(graphemeSegmenter.segment(core), part => part.segment)
-        : [core];
-    return <>
-        <span className={styles.word} style={timing}>{text.slice(0, start)}</span>
-        <span className={styles.spoken}>{core}</span>
-        <span className={styles.accentWord} aria-hidden="true" data-held-ending={heldEnding}
-            style={{ ...timing, "--letter-count": letters.length } as CSSProperties}>
-            {letters.map((letter, index) => (
-                <span key={index} className={styles.letter} style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
-            ))}
-        </span>
-        <span className={styles.word} style={timing}>{text.slice(start + core.length)}</span>
-    </>;
-});

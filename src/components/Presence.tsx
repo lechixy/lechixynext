@@ -120,6 +120,7 @@ export const Presence: FC<{
                             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.975 }}
                             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 0.76, 0.3, 1] }}>
                             <SpotifyLyrics id={lyricsId} trackKey={trackKey} query={query} playback={spotify.timestamps}
+                                albumArt={spotify.album_art_url}
                                 toggleRef={openLyricsToggle} onToggle={toggle} onParticleTiming={onParticleTiming} />
                         </motion.div>
                     )}

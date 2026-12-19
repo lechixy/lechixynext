@@ -1,0 +1,79 @@
+.stage {
+    position: relative;
+    min-height: 0;
+    margin: 0.25rem;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #05060b;
+    isolation: isolate;
+}
+
+.backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.15);
+    filter: blur(14px) saturate(1.2) brightness(0.55);
+    will-change: transform, filter;
+    pointer-events: none;
+}
+
+.vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 32%, transparent 18%, #05060bb3 72%, #05060b 100%);
+    pointer-events: none;
+}
+
+.canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.words {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform, opacity, filter;
+
+    &[hidden] { display: none; }
+}
+
+// The list view's line styles give the words their sung gradient, themes and letter motion;
+// here every word is its own line, so drop the list's sizing, dimming and wrapping.
+.item .line[aria-current] {
+    font-size: var(--tunnel-font, 2.5rem);
+    line-height: 1.15;
+    white-space: nowrap;
+    opacity: 1;
+    transition: none;
+    text-shadow: none;
+}
+
+.item[data-sung="true"] .line[aria-current] {
+    text-shadow: 0 0 0.6em color-mix(in srgb, var(--home-primary, #aecfff) 55%, transparent);
+}
+
+// Backing vocals (bracketed in the lyrics): smaller, under the lead.
+.item[data-backing="true"] .line[aria-current] {
+    font-size: calc(var(--tunnel-font, 2.5rem) * 0.7);
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

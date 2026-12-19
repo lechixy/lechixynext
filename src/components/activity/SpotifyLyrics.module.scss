@@ -2048,3 +2048,9 @@
     }
     .dots i { forced-color-adjust: none; }
 }
+
+.panel:fullscreen {
+    --lyrics-height: 100dvh;
+    height: 100dvh;
+    background: #05060b;
+}
