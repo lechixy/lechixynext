@@ -100,6 +100,14 @@ function timedWords(line: LyricLine, next?: LyricLine): LyricWord[] {
 const MIN_UNIT_MS = 380;
 const MAX_UNIT_WORDS = 3;
 const MAX_UNIT_CHARS = 14;
+/** A chunk spanning less than this may grow to the larger limits below. */
+const CRUSHED_SPAN_MS = 260;
+/** A themed word shorter than this shows as a plain one: its effect has no time to play. */
+const MIN_THEMED_MS = 250;
+/** A unit shorter than this joins the one before it when it can. */
+const MIN_STANDALONE_MS = 250;
+const MAX_CRUSHED_WORDS = 5;
+const MAX_CRUSHED_CHARS = 22;
 const BRACKETS = /[()[\]]/g;
 
 /** Joins timing tokens into spoken words: some lyrics time syllables, which have no space between them. */
@@ -114,7 +122,50 @@ function spokenWords(tokens: LyricWord[]): LyricWord[][] {
         }
     }
     if (current.length) groups.push(current);
-    return groups.filter(group => group.some(token => token.text.trim()));
+    // A word with no letters or digits ("-", "—", "...", a lone quote) would fly past as a unit of its own.
+    return groups.filter(group => group.some(token => SPOKEN.test(token.text)));
+}
+
+const SPOKEN = /[\p{L}\p{N}]/u;
+const LEADING_MARKS = /^[\s\p{P}]+/u;
+const TRAILING_MARKS = /[\s\p{P}]+$/u;
+const JOINING_MARKS = /['’‘\-‐]/u;
+
+/**
+ * Drops the punctuation a word in the tunnel doesn't need: commas, dashes, dots and quotes ("Vay, vay" shows
+ * as "Vay vay", "-" and "..." vanish). Kept: "?" and "!", which change how the words read; an apostrophe or
+ * hyphen inside a word ("Ankara'ya", "la-la"); and marks between digits ("3,5").
+ */
+function withoutMarks(text: string) {
+    return text.replace(/\p{P}/gu, (mark, index: number) => {
+        if (mark === "?" || mark === "!") return mark;
+        const before = text[index - 1] ?? "";
+        const after = text[index + 1] ?? "";
+        if (JOINING_MARKS.test(mark) && SPOKEN.test(before) && SPOKEN.test(after)) return mark;
+        if (/\p{N}/u.test(before) && /\p{N}/u.test(after)) return mark;
+        return "";
+    });
+}
+
+/**
+ * Cleans a unit's punctuation (see withoutMarks) and its edges. A unit stands alone in the tunnel, so the
+ * comma or quote that joined it to its neighbours reads as noise: "Bir, bir," shows as "Bir bir", and
+ * ", bir" or "'bir" as "bir". A closing "?" or "!" stays.
+ */
+function trimUnitEdges(tokens: LyricWord[]): LyricWord[] {
+    const trimmed = tokens.map(token => ({ ...token, text: withoutMarks(token.text) }));
+    while (trimmed.length) {
+        trimmed[0].text = trimmed[0].text.replace(LEADING_MARKS, "");
+        if (trimmed[0].text) break;
+        trimmed.shift();
+    }
+    while (trimmed.length) {
+        const last = trimmed[trimmed.length - 1];
+        last.text = last.text.replace(TRAILING_MARKS, marks => marks.replace(/[^?!]/g, ""));
+        if (last.text) break;
+        trimmed.pop();
+    }
+    return trimmed;
 }
 
 /**
@@ -154,22 +205,73 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
         let cueIndex = 0;
 
         const pushWords = (tokens: LyricWord[]) => {
-            const last = tokens.length - 1;
-            const trimmed = tokens.map((token, index) => index === last ? { ...token, text: token.text.trimEnd() } : token)
-                .map((token, index) => index === 0 ? { ...token, text: token.text.trimStart() } : token);
+            const trimmed = trimUnitEdges(tokens);
             const text = trimmed.map(token => token.text).join("");
-            if (!text.trim()) return;
+            if (!SPOKEN.test(text)) return;
             lineUnits.push({
                 themed: false,
-                backing: isBacking(tokens[0]),
-                startMs: tokens[0].startMs,
-                endMs: tokens[last].endMs,
+                backing: isBacking(trimmed[0]),
+                startMs: trimmed[0].startMs,
+                endMs: trimmed[trimmed.length - 1].endMs,
                 content: renderLyricWords(text, trimmed, accents),
             });
         };
 
-        for (const { text, words, emphasis } of pieces) {
-            if (emphasis && words?.length) {
+        // Short, quick words travel together as one phrase ("in the", "ve bir"), but never across the edge of
+        // a backing vocal. Plain words wait here until a themed unit or the line's end, so a short themed word
+        // shown plain can still join the words around it.
+        let pending: LyricWord[] = [];
+        const flushPlain = () => {
+            const chunks: LyricWord[][] = [];
+            let chunk: LyricWord[] = [];
+            let chunkWords = 0;
+            for (const word of spokenWords(pending)) {
+                const length = word.map(token => token.text).join("").trim().length;
+                const chunkChars = chunk.map(token => token.text).join("").trim().length;
+                const span = chunk.length > 0 ? chunk[chunk.length - 1].endMs - chunk[0].startMs : 0;
+                const quick = chunk.length > 0 && span < MIN_UNIT_MS;
+                // Some lyrics squeeze words into a few dozen ms each (the "lay la layla lay" runs of a "la la"
+                // chorus). Each would flash past alone, so such a run may join a bigger unit.
+                const crushed = quick && span < CRUSHED_SPAN_MS;
+                const maxWords = crushed ? MAX_CRUSHED_WORDS : MAX_UNIT_WORDS;
+                const maxChars = crushed ? MAX_CRUSHED_CHARS : MAX_UNIT_CHARS;
+                const sameVoice = chunk.length > 0 && isBacking(chunk[0]) === isBacking(word[0]);
+                // A comma before a capitalised word starts a new clause ("diyen kim, "Ez geç""): don't join across it.
+                const newClause = /[,;:]\s*$/.test(chunk.at(-1)?.text ?? "")
+                    && /^\P{L}*\p{Lu}/u.test(word.map(token => token.text).join(""));
+                if (chunk.length && (newClause
+                    || !(quick && sameVoice && chunkWords < maxWords && chunkChars + 1 + length <= maxChars))) {
+                    chunks.push(chunk);
+                    chunk = [];
+                    chunkWords = 0;
+                }
+                chunk.push(...word);
+                chunkWords++;
+            }
+            if (chunk.length) chunks.push(chunk);
+            // A word left alone and sung very briefly, as when a themed word or the line's end follows ("olur da",
+            // "bende net"), goes with the words before it instead of flashing past by itself.
+            const merged: LyricWord[][] = [];
+            for (const current of chunks) {
+                const previous = merged.at(-1);
+                const span = current[current.length - 1].endMs - current[0].startMs;
+                const chars = (previous ?? []).concat(current).map(token => token.text).join("").trim().length;
+                if (previous && span < MIN_STANDALONE_MS && isBacking(previous[0]) === isBacking(current[0])
+                    && chars <= MAX_CRUSHED_CHARS) previous.push(...current);
+                else merged.push(current);
+            }
+            merged.forEach(pushWords);
+            pending = [];
+        };
+
+        for (const { words: pieceWords, emphasis } of pieces) {
+            const words = emphasis && pieceWords ? trimUnitEdges(pieceWords) : pieceWords;
+            // A themed word sung too briefly to show its effect travels as a plain word, so it can join its
+            // neighbours instead of flashing past alone.
+            const lasting = Boolean(words?.length && words[words.length - 1].endMs - words[0].startMs >= MIN_THEMED_MS);
+            if (emphasis && words?.length && lasting) {
+                flushPlain();
+                const text = words.map(word => word.text).join("");
                 lineUnits.push({
                     themed: true,
                     backing: isBacking(words[0]),
@@ -180,7 +282,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                         <span className={lyricStyles.emphasis} {...themePresentation(emphasis)} data-emphasis-theme={emphasis.theme}>
                             <span className={lyricStyles.emphasisSymbols} aria-hidden="true" />
                             <span className={lyricStyles.emphasisText} data-word-timed="true">
-                                {renderLyricWords(text.trim(), words, accents)}
+                                {renderLyricWords(text, words, accents)}
                             </span>
                         </span>
                     ),
@@ -188,26 +290,9 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                 continue;
             }
             if (emphasis) cueIndex++;
-
-            // Short, quick words travel together as one phrase ("in the", "ve bir"), but never across
-            // the edge of a backing vocal.
-            let chunk: LyricWord[] = [];
-            let chunkWords = 0;
-            for (const word of spokenWords(words ?? [])) {
-                const length = word.map(token => token.text).join("").trim().length;
-                const chunkChars = chunk.map(token => token.text).join("").trim().length;
-                const quick = chunk.length > 0 && chunk[chunk.length - 1].endMs - chunk[0].startMs < MIN_UNIT_MS;
-                const sameVoice = chunk.length > 0 && isBacking(chunk[0]) === isBacking(word[0]);
-                if (chunk.length && !(quick && sameVoice && chunkWords < MAX_UNIT_WORDS && chunkChars + 1 + length <= MAX_UNIT_CHARS)) {
-                    pushWords(chunk);
-                    chunk = [];
-                    chunkWords = 0;
-                }
-                chunk.push(...word);
-                chunkWords++;
-            }
-            if (chunk.length) pushWords(chunk);
+            pending.push(...(pieceWords ?? []));
         }
+        flushPlain();
 
         // Organic staggering: the first word of a line starts near the axis and the rest alternate sides,
         // so the words waiting behind stay readable. Lines lean above and below the axis in turn, and

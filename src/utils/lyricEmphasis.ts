@@ -752,7 +752,17 @@ function divideWordTime(word: LyricWord, offset: number) {
     return word.startMs + duration * fraction;
 }
 
+/** Sung syllables with no meaning: "la", "lay", "layla", "lalayla", "na na", "da dai". */
+const VOCABLE = /^(?:[lnd]+a+y*|d+a+i+)+$/iu;
+
+/** A line of only vocables ("Lalayla layla lay la lala") gets no themes: its "lay" is not the word "lay". */
+function isVocableLine(text: string) {
+    const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+    return words.length > 0 && words.every(word => VOCABLE.test(word));
+}
+
 export function prepareLyricEmphasis(line: LyricLine): { cues: Cue[]; pieces: Piece[] } {
+    if (isVocableLine(line.text)) return { cues: [], pieces: [{ text: line.text, words: line.words }] };
     const { highlights, count } = matches(line.text);
     if (!highlights.length) return { cues: [], pieces: [{ text: line.text, words: line.words }] };
     const timedWords = line.words?.map(word => word.text).join("") === line.text ? line.words : undefined;
