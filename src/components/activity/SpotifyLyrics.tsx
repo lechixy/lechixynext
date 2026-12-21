@@ -10,6 +10,7 @@ import { getPlainLyricEmphasis, prepareLyricEmphasis, splitLyricEffectWords } fr
 import {
     fetchLyrics, findLyricLine, getPlaybackElapsed, lyricDisplayEnd, lyricParticleSpeed, lyricRows, LyricsRateLimit, readCachedLyrics,
     type LyricLine, type LyricParticleSource, type LyricWord, type Lyrics,
+    splitBackingVocals,
 } from "utils/lyrics";
 import styles from "./SpotifyLyrics.module.scss";
 import TunnelLyrics, { type TunnelBackdrop } from "./TunnelLyrics";
@@ -411,7 +412,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
     const reduceMotion = useReducedMotion();
     const showScrollbar = useScrollIndicator();
     const rows = useMemo(() => lyricRows(lines, end - start), [lines, end, start]);
-    const emphasized = useMemo(() => rows.map(row => row.kind === "line" ? prepareLyricEmphasis(row) : null), [rows]);
+    const emphasized = useMemo(() => rows.map(row => row.kind === "line" ? prepareVocalLayers(row) : null), [rows]);
     useLayoutEffect(() => {
         if (!present || !onParticleTiming) return;
         onParticleTiming(now => {
@@ -612,27 +613,57 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
     );
 }
 
-const LyricRow = memo(function LyricRow({ line, presentation, active, distance }: {
-    line: LyricLine; presentation: ReturnType<typeof prepareLyricEmphasis>; active: boolean; distance: number;
-}) {
-    const accents = useMemo(() => lineAccents(line), [line]);
-    let cueIndex = 0;
+type LayerPresentation = { line: LyricLine; pieces: ReturnType<typeof prepareLyricEmphasis>["pieces"] };
+type VocalPresentation = {
+    cues: ReturnType<typeof prepareLyricEmphasis>["cues"];
+    lead: LayerPresentation | null;
+    backing: LayerPresentation | null;
+};
 
+/**
+ * A line's lead and backing vocals, each with its themes. The cues list the lead's first, then the backing's,
+ * which is the order the row numbers its themed words in (data-emphasis-index).
+ */
+function prepareVocalLayers(line: LyricLine): VocalPresentation {
+    const layers = splitBackingVocals(line);
+    const lead = layers.lead && prepareLyricEmphasis(layers.lead);
+    const backing = layers.backing && prepareLyricEmphasis(layers.backing);
+    return {
+        cues: [...(lead?.cues ?? []), ...(backing?.cues ?? [])],
+        lead: lead && layers.lead && { line: layers.lead, pieces: lead.pieces },
+        backing: backing && layers.backing && { line: layers.backing, pieces: backing.pieces },
+    };
+}
+
+const LyricRow = memo(function LyricRow({ presentation, active, distance }: {
+    line: LyricLine; presentation: VocalPresentation; active: boolean; distance: number;
+}) {
+    const leadAccents = useMemo(() => presentation.lead && lineAccents(presentation.lead.line), [presentation]);
+    const backingAccents = useMemo(() => presentation.backing && lineAccents(presentation.backing.line), [presentation]);
+    let cueIndex = 0;
+    const renderPieces = (pieces: LayerPresentation["pieces"], accents: WordAccents | null) => pieces.map(({ text, words, emphasis }, index) => {
+        if (!emphasis) return <span key={index}>{renderLyricWords(text, words, accents ?? undefined)}</span>;
+        return (
+            <span key={index} className={styles.emphasis} {...themePresentation(emphasis)}
+                data-emphasis-index={cueIndex++}
+                data-emphasis-theme={emphasis.theme}>
+                <span className={styles.emphasisSymbols} aria-hidden="true" />
+                <span className={styles.emphasisText} data-word-timed={Boolean(words)}>
+                    <InteractiveLyricWords text={text} words={words} accents={accents ?? undefined} />
+                </span>
+            </span>
+        );
+    });
+
+    // Backing vocals (the bracketed words) sit under the lead as a smaller second row, so both read together.
     return (
         <li className={styles.line} dir="auto" aria-current={active ? "true" : undefined} data-distance={distance}>
-            {presentation.pieces.map(({ text, words, emphasis }, index) => {
-                if (!emphasis) return <span key={index}>{renderLyricWords(text, words, accents)}</span>;
-                return (
-                    <span key={index} className={styles.emphasis} {...themePresentation(emphasis)}
-                        data-emphasis-index={cueIndex++}
-                        data-emphasis-theme={emphasis.theme}>
-                        <span className={styles.emphasisSymbols} aria-hidden="true" />
-                        <span className={styles.emphasisText} data-word-timed={Boolean(words)}>
-                            <InteractiveLyricWords text={text} words={words} accents={accents} />
-                        </span>
-                    </span>
-                );
-            })}
+            {presentation.lead && renderPieces(presentation.lead.pieces, leadAccents)}
+            {presentation.backing && (
+                <span className={styles.backingVocals} data-alone={!presentation.lead || undefined}>
+                    {renderPieces(presentation.backing.pieces, backingAccents)}
+                </span>
+            )}
         </li>
     );
 });

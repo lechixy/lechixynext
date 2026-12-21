@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
 import { prepareLyricEmphasis } from "utils/lyricEmphasis";
-import { getPlaybackElapsed, type LyricLine, type LyricWord } from "utils/lyrics";
+import { getPlaybackElapsed, splitBackingVocals, type LyricLine, type LyricWord } from "utils/lyrics";
 import type { ApiRespond } from "utils/types";
 import { lineAccents, renderLyricWords, themePresentation } from "./lyricWords";
 import lyricStyles from "./SpotifyLyrics.module.scss";
@@ -108,7 +108,6 @@ const MIN_THEMED_MS = 250;
 const MIN_STANDALONE_MS = 250;
 const MAX_CRUSHED_WORDS = 5;
 const MAX_CRUSHED_CHARS = 22;
-const BRACKETS = /[()[\]]/g;
 
 /** Joins timing tokens into spoken words: some lyrics time syllables, which have no space between them. */
 function spokenWords(tokens: LyricWord[]): LyricWord[][] {
@@ -168,37 +167,26 @@ function trimUnitEdges(tokens: LyricWord[]): LyricWord[] {
     return trimmed;
 }
 
-/**
- * Takes the brackets out of a line and notes which words were inside them. Lyrics put backing vocals in
- * brackets, and in the tunnel a bracket often lands in a different unit from its partner ("(dışarıdan" ...
- * "masumum)"), which reads as broken; those words are shown as backing vocals instead.
- */
-function withoutBrackets(line: LyricLine, words: LyricWord[]) {
-    let depth = 0;
-    const backing: LyricWord[] = [];
-    const cleaned = words.map(word => {
-        let text = "";
-        let inside = false;
-        for (const char of word.text) {
-            if (char === "(" || char === "[") depth++;
-            else if (char === ")" || char === "]") depth = Math.max(0, depth - 1);
-            else {
-                text += char;
-                if (depth > 0 && char.trim()) inside = true;
-            }
-        }
-        const token = { ...word, text };
-        if (inside) backing.push(token);
-        return token;
-    });
-    const isBacking = (word: LyricWord) => backing.some(token => word.startMs >= token.startMs && word.startMs < token.endMs);
-    return { line: { ...line, text: line.text.replace(BRACKETS, ""), words: cleaned }, isBacking };
+/** How far under its lead word a backing vocal sits, and how far lower a line of only backing vocals runs. */
+const BACKING_DROP = 0.17;
+const BACKING_ONLY_DROP = 0.1;
+/** Horizontal distance between backing units that share a lead word (fraction of the width). */
+const BACKING_SPACING = 0.26;
+/** Backing vocals under a lead join into phrases up to this size. */
+const MAX_PHRASE_WORDS = 6;
+const MAX_PHRASE_CHARS = 28;
+
+/** The time between two units: zero when they overlap. */
+function timeApart(a: { startMs: number; endMs: number }, b: { startMs: number; endMs: number }) {
+    return Math.max(0, a.startMs - b.endMs, b.startMs - a.endMs);
 }
 
 function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
     const units: TunnelUnit[] = [];
-    lines.forEach((source, lineIndex) => {
-        const { line, isBacking } = withoutBrackets(source, timedWords(source, lines[lineIndex + 1]));
+    // One voice of a line (the lead, or the bracketed backing vocals) as units, still without positions.
+    // `phrase` keeps words together as whole phrases whatever their pace: backing vocals sung under a lead
+    // show as one line under it, not as words taking turns.
+    const layerUnits = (line: LyricLine, backing: boolean, phrase = false) => {
         const accents = lineAccents(line);
         const { cues, pieces } = prepareLyricEmphasis(line);
         const lineUnits: Omit<TunnelUnit, "x" | "y">[] = [];
@@ -210,15 +198,14 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
             if (!SPOKEN.test(text)) return;
             lineUnits.push({
                 themed: false,
-                backing: isBacking(trimmed[0]),
+                backing,
                 startMs: trimmed[0].startMs,
                 endMs: trimmed[trimmed.length - 1].endMs,
                 content: renderLyricWords(text, trimmed, accents),
             });
         };
 
-        // Short, quick words travel together as one phrase ("in the", "ve bir"), but never across the edge of
-        // a backing vocal. Plain words wait here until a themed unit or the line's end, so a short themed word
+        // Short, quick words travel together as one phrase ("in the", "ve bir"). Plain words wait here until a themed unit or the line's end, so a short themed word
         // shown plain can still join the words around it.
         let pending: LyricWord[] = [];
         const flushPlain = () => {
@@ -229,18 +216,17 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                 const length = word.map(token => token.text).join("").trim().length;
                 const chunkChars = chunk.map(token => token.text).join("").trim().length;
                 const span = chunk.length > 0 ? chunk[chunk.length - 1].endMs - chunk[0].startMs : 0;
-                const quick = chunk.length > 0 && span < MIN_UNIT_MS;
+                const quick = chunk.length > 0 && (phrase || span < MIN_UNIT_MS);
                 // Some lyrics squeeze words into a few dozen ms each (the "lay la layla lay" runs of a "la la"
                 // chorus). Each would flash past alone, so such a run may join a bigger unit.
                 const crushed = quick && span < CRUSHED_SPAN_MS;
-                const maxWords = crushed ? MAX_CRUSHED_WORDS : MAX_UNIT_WORDS;
-                const maxChars = crushed ? MAX_CRUSHED_CHARS : MAX_UNIT_CHARS;
-                const sameVoice = chunk.length > 0 && isBacking(chunk[0]) === isBacking(word[0]);
+                const maxWords = phrase ? MAX_PHRASE_WORDS : crushed ? MAX_CRUSHED_WORDS : MAX_UNIT_WORDS;
+                const maxChars = phrase ? MAX_PHRASE_CHARS : crushed ? MAX_CRUSHED_CHARS : MAX_UNIT_CHARS;
                 // A comma before a capitalised word starts a new clause ("diyen kim, "Ez geç""): don't join across it.
                 const newClause = /[,;:]\s*$/.test(chunk.at(-1)?.text ?? "")
                     && /^\P{L}*\p{Lu}/u.test(word.map(token => token.text).join(""));
                 if (chunk.length && (newClause
-                    || !(quick && sameVoice && chunkWords < maxWords && chunkChars + 1 + length <= maxChars))) {
+                    || !(quick && chunkWords < maxWords && chunkChars + 1 + length <= maxChars))) {
                     chunks.push(chunk);
                     chunk = [];
                     chunkWords = 0;
@@ -256,8 +242,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                 const previous = merged.at(-1);
                 const span = current[current.length - 1].endMs - current[0].startMs;
                 const chars = (previous ?? []).concat(current).map(token => token.text).join("").trim().length;
-                if (previous && span < MIN_STANDALONE_MS && isBacking(previous[0]) === isBacking(current[0])
-                    && chars <= MAX_CRUSHED_CHARS) previous.push(...current);
+                if (previous && span < MIN_STANDALONE_MS && chars <= MAX_CRUSHED_CHARS) previous.push(...current);
                 else merged.push(current);
             }
             merged.forEach(pushWords);
@@ -274,7 +259,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                 const text = words.map(word => word.text).join("");
                 lineUnits.push({
                     themed: true,
-                    backing: isBacking(words[0]),
+                    backing,
                     cue: cues[cueIndex++],
                     startMs: words[0].startMs,
                     endMs: words[words.length - 1].endMs,
@@ -293,22 +278,49 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
             pending.push(...(pieceWords ?? []));
         }
         flushPlain();
+        return lineUnits;
+    };
+
+    lines.forEach((source, lineIndex) => {
+        const layers = splitBackingVocals({ ...source, words: timedWords(source, lines[lineIndex + 1]) });
+        const lead = layers.lead ? layerUnits(layers.lead, false) : [];
+        const backing = layers.backing ? layerUnits(layers.backing, true, lead.length > 0) : [];
 
         // Organic staggering: the first word of a line starts near the axis and the rest alternate sides,
-        // so the words waiting behind stay readable. Lines lean above and below the axis in turn, and
-        // backing vocals come in lower, under the lead.
+        // so the words waiting behind stay readable. Lines lean above and below the axis in turn.
         const random = seeded(lineIndex * 7919 + 17);
         const side = random() < 0.5 ? -1 : 1;
         const lineY = (lineIndex % 2 ? 0.06 : -0.06) + (random() - 0.5) * 0.06;
-        lineUnits.forEach((unit, index) => {
+        const placed: TunnelUnit[] = (lead.length ? lead : backing).map((unit, index) => {
             const direction = index % 2 === 0 ? side : -side;
             const spread = index === 0 ? 0.05 : 0.07 + random() * 0.15;
-            units.push({
+            return {
                 ...unit,
                 x: direction * spread * (0.6 + random() * 0.4),
-                y: lineY + (random() - 0.5) * 0.14 + (unit.backing ? 0.14 : 0),
-            });
+                y: lineY + (random() - 0.5) * 0.14 + (lead.length ? 0 : BACKING_ONLY_DROP),
+            };
         });
+
+        // Backing vocals sung with a lead sit right under the lead word closest in time and stay until it is
+        // sung, so the two voices are on screen together, as in "Gördün" over "Bur'dan manzara farklı".
+        // Several backing units under one lead word (a themed word splits the phrase) stand side by side.
+        if (lead.length) {
+            const leads = [...placed];
+            const partners = backing.map(unit => leads.reduce((best, candidate) =>
+                timeApart(candidate, unit) < timeApart(best, unit) ? candidate : best));
+            backing.forEach((unit, index) => {
+                const partner = partners[index];
+                const siblings = partners.filter(other => other === partner).length;
+                const order = partners.slice(0, index).filter(other => other === partner).length;
+                placed.push({
+                    ...unit,
+                    endMs: Math.max(unit.endMs, partner.endMs),
+                    x: partner.x + (order - (siblings - 1) / 2) * BACKING_SPACING,
+                    y: partner.y + BACKING_DROP,
+                });
+            });
+        }
+        units.push(...placed.sort((a, b) => a.startMs - b.startMs));
     });
     return units;
 }
@@ -615,7 +627,9 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                     z = (unit.startMs - now) * SPEED;
                     if (z > FAR_Z) break;
                 } else {
-                    const held = Math.min((Math.min(now, unit.endMs) - unit.startMs) * SPEED * 0.08, HOLD_DRIFT_Z);
+                    // A backing vocal holds still under its lead instead of drifting closer, so it stays the
+                    // smaller of the two however long it is held.
+                    const held = unit.backing ? 0 : Math.min((Math.min(now, unit.endMs) - unit.startMs) * SPEED * 0.08, HOLD_DRIFT_Z);
                     z = -held - Math.max(0, now - unit.endMs) * SPEED * 1.4;
                     if (z < -HOLD_DRIFT_Z - FLY_PAST_Z) continue;
                 }

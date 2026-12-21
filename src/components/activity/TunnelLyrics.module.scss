@@ -82,7 +82,7 @@
 
 // Backing vocals (bracketed in the lyrics): smaller, under the lead.
 .item[data-backing="true"] .line[aria-current] {
-    font-size: calc(var(--tunnel-font, 2.5rem) * 0.7);
+    font-size: calc(var(--tunnel-font, 2.5rem) * 0.58);
 }
 
 .srOnly {

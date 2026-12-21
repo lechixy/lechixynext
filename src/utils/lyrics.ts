@@ -213,3 +213,77 @@ export async function fetchLyrics(key: string, query: string, signal: AbortSigna
     }
     return lyrics;
 }
+
+/** Adds a word's leftover marks (the ", " after a bracket) to the word before, without a space in between. */
+function joinMarks(text: string, marks: string) {
+    return /^\s*[,.;:!?]/.test(marks) ? text.trimEnd() + marks.trimStart() : text + marks;
+}
+
+/** A line split into the lead vocal and the backing vocals that lyrics write in brackets. */
+export type VocalLayers = { lead: LyricLine | null; backing: LyricLine | null };
+
+const OPENING_BRACKETS = new Set(["(", "["]);
+const CLOSING_BRACKETS = new Set([")", "]"]);
+
+/**
+ * Splits a line into its lead and backing vocals: "(Bur'dan manzara farklı) Gördün" gives the lead "Gördün"
+ * and the backing "Bur'dan manzara farklı", each with its own word timing, so the two can be shown together
+ * as two rows. The brackets themselves are dropped. A line with no brackets is all lead.
+ */
+export function splitBackingVocals(line: LyricLine): VocalLayers {
+    if (!/[([]/.test(line.text)) return { lead: line, backing: null };
+
+    let depth = 0;
+    const split = (text: string) => {
+        let lead = "";
+        let backing = "";
+        for (const char of text) {
+            if (OPENING_BRACKETS.has(char)) depth++;
+            else if (CLOSING_BRACKETS.has(char)) depth = Math.max(0, depth - 1);
+            else if (depth > 0) backing += char;
+            else lead += char;
+        }
+        return { lead, backing };
+    };
+
+    const leadWords: LyricWord[] = [];
+    const backingWords: LyricWord[] = [];
+    let leadText = "";
+    let backingText = "";
+    if (line.words?.length) {
+        for (const word of line.words) {
+            const parts = split(word.text);
+            if (parts.lead.trim()) leadWords.push({ ...word, text: parts.lead });
+            else if (parts.lead && leadWords.length) leadWords[leadWords.length - 1].text = joinMarks(leadWords[leadWords.length - 1].text, parts.lead);
+            if (parts.backing.trim()) backingWords.push({ ...word, text: parts.backing });
+            else if (parts.backing && backingWords.length) backingWords[backingWords.length - 1].text = joinMarks(backingWords[backingWords.length - 1].text, parts.backing);
+        }
+        leadText = leadWords.map(word => word.text).join("");
+        backingText = backingWords.map(word => word.text).join("");
+    } else {
+        ({ lead: leadText, backing: backingText } = split(line.text));
+        // Where a bracket stood, "Masumum (masumum), dışarıdan" leaves "Masumum , dışarıdan".
+        const tidy = (text: string) => text.replace(/\s+(?=[,.;:!?])/g, "").replace(/\s{2,}/g, " ");
+        leadText = tidy(leadText);
+        backingText = tidy(backingText);
+    }
+
+    const layer = (text: string, words: LyricWord[]): LyricLine | null => {
+        const trimmed = text.trim();
+        if (!/[\p{L}\p{N}]/u.test(trimmed)) return null;
+        if (!line.words?.length) return { text: trimmed, startMs: line.startMs, endMs: line.endMs };
+        // The words keep their own times; the text is theirs joined, trimmed at the ends to match.
+        const cleaned = words.map((word, index) => ({
+            ...word,
+            text: index === 0 ? word.text.trimStart() : index === words.length - 1 ? word.text.trimEnd() : word.text,
+        }));
+        if (cleaned.length === 1) cleaned[0].text = cleaned[0].text.trim();
+        return {
+            text: cleaned.map(word => word.text).join(""),
+            startMs: cleaned[0].startMs,
+            endMs: cleaned[cleaned.length - 1].endMs,
+            words: cleaned,
+        };
+    };
+    return { lead: layer(leadText, leadWords), backing: layer(backingText, backingWords) };
+}
