@@ -207,13 +207,31 @@
     --word-progress: clamp(0, calc((var(--lyric-ms, 0) - var(--word-start)) / var(--word-length)), 1);
 }
 
+// The karaoke fill. lyricSweep.ts moves one front across the whole line and writes how far it has reached
+// into each word (--reach, px); the fill fades over a wide soft edge behind that front. Before the script has
+// measured a word, the word's own progress stands in.
+.line[aria-current="true"] {
+    --soft-edge: 1.1em;
+}
+
+.line[aria-current="true"] .word {
+    --unlit-from: var(--reach, calc(var(--word-progress) * (100% + var(--soft-edge))));
+    --lit-to: calc(var(--unlit-from) - var(--soft-edge));
+}
+
+// A held word's letters each take the part of the front that has reached them.
+.line[aria-current="true"] .letter {
+    --unlit-from: calc(var(--reach, -999px) - var(--letter-x, 0px));
+    --lit-to: calc(var(--unlit-from) - var(--soft-edge));
+}
+
 .line[aria-current="true"] :is(.word, .letter) {
     --fill-direction: to right;
     background-image: linear-gradient(var(--fill-direction),
         var(--meaning-lit-start, #fff) 0%,
-        var(--meaning-lit-middle, #fff) calc(var(--fill) * 0.5),
-        var(--meaning-lit-end, #fff) var(--fill),
-        var(--meaning-unsung, #a9adbd) var(--fill));
+        var(--meaning-lit-middle, #fff) calc(var(--lit-to) * 0.5),
+        var(--meaning-lit-end, #fff) var(--lit-to),
+        var(--meaning-unsung, #a9adbd) var(--unlit-from));
     background-clip: text;
     color: transparent;
     text-shadow: none;
@@ -221,8 +239,21 @@
 
 .line[aria-current="true"] :is(.word, .letter):dir(rtl) { --fill-direction: to left; }
 
-.line[aria-current="true"] .word {
-    --fill: calc(var(--word-progress) * 100%);
+// Every word rises a little as the fill reaches it and stays up while its line is sung, easing out over at
+// least 1.1s (longer for a longer word). When the line ends, the words settle back down. Words stay inline, so
+// the spaces between them keep their width; a relative offset moves them without changing the layout.
+.word,
+.accentWord {
+    position: relative;
+    top: 0;
+    transition: top 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.line[aria-current="true"] :is(.word, .accentWord) {
+    --rise-t: clamp(0, calc((var(--lyric-ms, 0) - var(--word-start)) / max(1100, var(--word-length))), 1);
+    --rise: calc(1 - (1 - var(--rise-t)) * (1 - var(--rise-t)));
+    top: calc(var(--rise) * -0.07em);
+    transition: none;
 }
 
 .accentWord {
@@ -233,19 +264,40 @@
 
 .letter {
     display: inline-block;
-    transform-origin: center 75%;
+    transform-origin: center 85%;
+    // When the line ends, a swollen letter settles back rather than snapping.
+    transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1), filter 400ms ease-out;
 }
 
+// A held word swells and glows letter by letter. Each letter starts a little after the one before it, grows
+// over half the word, and settles back in a wave once the word ends, so neighbours only ever differ a little.
+// Swell needs a hold of about a second and is full at two; glow starts at 0.6s and is full at 1.2s.
 .line[aria-current="true"] .letter {
-    --fill: clamp(0%, calc((var(--sung-progress, var(--word-progress)) * var(--letter-count) - var(--letter-index)) * 100%), 100%);
-    --phase: clamp(0, calc(var(--word-progress) * 1.28 - var(--letter-index) / var(--letter-count) * 0.35), 1);
-    --lift: sin(calc(var(--phase) * pi));
-    transform: translateY(calc(var(--lift) * -0.045em)) scale(calc(1 + var(--lift) * 0.12));
-    filter: drop-shadow(0 0 calc(var(--lift) * 0.32em) color-mix(in srgb, var(--home-primary, #aecfff) 72%, #fff));
-}
+    --along: calc(var(--letter-index) / max(1, var(--letter-count)));
+    --held: var(--word-length);
+    --since: calc(var(--lyric-ms, 0) - var(--word-start));
 
-.line[aria-current="true"] .accentWord[data-held-ending="true"] {
-    --sung-progress: calc(var(--word-progress) + var(--word-progress) * (1 - var(--word-progress)) * 0.42);
+    --swell-w: clamp(0, calc((var(--held) - 900) / 1100), 1);
+    --grow-t: clamp(0, calc((var(--since) - var(--held) * 0.35 * var(--along)) / max(1, var(--held) * 0.5)), 1);
+    --settle-t: clamp(0, calc((var(--since) - var(--held) - 150 * var(--along)) / 700), 1);
+    --swell: calc(0.1
+        * var(--swell-w) * var(--swell-w) * (3 - 2 * var(--swell-w))
+        * var(--grow-t) * var(--grow-t) * (3 - 2 * var(--grow-t))
+        * (1 - var(--settle-t) * var(--settle-t) * (3 - 2 * var(--settle-t))));
+
+    --glow-w: clamp(0, calc((var(--held) - 600) / 600), 1);
+    --glow-in: clamp(0, calc(var(--since) / 220), 1);
+    --glow-more: clamp(0, calc((var(--held) - 1200) / 1000), 1);
+    --glow-up: clamp(0, calc(var(--since) / max(1, var(--held) * 0.5)), 1);
+    --glow-gone: clamp(0, calc((var(--since) - var(--held)) / max(1, min(400, var(--held) / 3))), 1);
+    --glow: calc((0.25 * var(--glow-w) * var(--glow-in)
+            + 0.1 * var(--glow-more) * var(--glow-up) * var(--glow-up) * (3 - 2 * var(--glow-up)))
+        * (1 - var(--glow-gone) * var(--glow-gone) * (3 - 2 * var(--glow-gone))));
+
+    transform: scale(calc(1 + var(--swell)));
+    transition: none;
+    filter: drop-shadow(0 0 max(4px, 0.16em)
+        color-mix(in srgb, color-mix(in srgb, var(--home-primary, #aecfff) 60%, #fff) calc(min(1, var(--glow) * 2.6) * 100%), transparent));
 }
 
 .emphasis {
@@ -294,8 +346,9 @@
 }
 
 .line[aria-current="true"] .emphasis .letter {
-    filter: drop-shadow(0 0 calc(var(--lift) * 0.32em + var(--lyrics-emphasis-level) * 0.28em)
-        color-mix(in oklab, var(--home-primary, #aecfff), var(--meaning-end) calc(var(--lyrics-emphasis-level) * 100%)));
+    filter: drop-shadow(0 0 calc(max(4px, 0.16em) + var(--lyrics-emphasis-level) * 0.28em)
+        color-mix(in srgb, color-mix(in oklab, var(--home-primary, #aecfff), var(--meaning-end) calc(var(--lyrics-emphasis-level) * 100%))
+            calc(min(1, var(--glow) * 2.6 + var(--lyrics-emphasis-level) * 0.7) * 100%), transparent));
 }
 
 .effectWord {
@@ -748,6 +801,45 @@
     &::before, &::after { animation-name: lyric-fade; }
 }
 
+// Explode: when the word bursts, its letters crouch, blow apart in their own random directions (set per letter
+// in lyricWords) with a spin, then fall back together into the word.
+// Letters of a line without word timing. Each carries the fill itself, so a flying letter takes its colour along.
+.shard {
+    display: inline-block;
+}
+
+:where(.staticEmphasis, .line[aria-current="true"] .emphasisText[data-word-timed="false"]) .effectText:has(.shard) {
+    background-image: none;
+    color: inherit;
+
+    .shard {
+        background-image: linear-gradient(112deg, var(--meaning-lit-start) 10%, var(--meaning-lit-middle), var(--meaning-lit-end) 92%);
+        background-clip: text;
+        color: transparent;
+    }
+}
+
+.line[aria-current="true"] [data-symbol-motion="explode"][data-emphasis-burst="true"] :is(.letter, .shard) {
+    animation: lyric-explode calc(var(--meaning-burst-time, 700ms) + 260ms) var(--burst-delay, 0ms) both;
+}
+
+[data-symbol-motion="explode"] .effectWord[data-word-preview="true"] :is(.letter, .shard) {
+    animation: lyric-explode var(--word-preview-time, 900ms) var(--burst-delay, 0ms) both;
+}
+
+@keyframes lyric-explode {
+    0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+    12% { transform: translateY(0.04em) scale(0.86, 0.92); animation-timing-function: cubic-bezier(0.1, 0.8, 0.25, 1); }
+    42% {
+        transform: translate(var(--burst-x, 0), var(--burst-y, -0.6em)) rotate(var(--burst-spin, 0deg)) scale(1.18);
+        opacity: 0.55;
+        filter: blur(0.6px) drop-shadow(0 0 0.35em var(--meaning-end));
+        animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    56% { opacity: 0.45; }
+    100% { transform: none; opacity: 1; }
+}
+
 [data-symbol-motion="knot"] .emphasisSymbols,
 [data-symbol-motion="unravel"] .emphasisSymbols {
     &::before, &::after { animation-name: lyric-knot; }
@@ -1044,7 +1136,8 @@
     100% { opacity: 0; transform: translate(var(--ember-x), -203%) rotate(var(--ember-turn)) scale(1.39); }
 }
 
-[data-symbol-motion="shards"] .emphasisSymbols {
+// Explode throws the same debris as shards, while its letters burst apart (below).
+:is([data-symbol-motion="shards"], [data-symbol-motion="explode"]) .emphasisSymbols {
     inset-inline-start: 50%;
     inset-block-start: 38%;
 
@@ -2038,6 +2131,7 @@
     .panel::before, .controls, .line, .dots, .gap[data-active="true"] .dots,
     .timed[data-following="true"]:not(:focus-visible) .line { transition: none; }
     .controls, .dots, .gap[data-active="true"] .dots, .line[aria-current="true"] .letter { transform: none; }
+    .line[aria-current="true"] :is(.word, .accentWord) { top: 0; }
     .dots i { scale: 1; }
     .line[aria-current="true"] .emphasis,
     .line[aria-current="true"] .emphasis[data-emphasis-active="true"] { transition: none; }
@@ -2046,7 +2140,9 @@
     .emphasisSymbols { display: none; }
     :where(.panel:not([data-word-preview="true"]) .line[aria-current="true"])
         [data-symbol-motion="mirage"][data-emphasis-burst="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"] .effectText),
-    :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText { animation: none; }
+    :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText,
+    .line[aria-current="true"] [data-symbol-motion="explode"][data-emphasis-burst="true"] :is(.letter, .shard),
+    [data-symbol-motion="explode"] .effectWord[data-word-preview="true"] :is(.letter, .shard) { animation: none; }
     .effectWord[data-word-preview="true"] { animation: none; --lyrics-emphasis-level: 1; }
 }
 

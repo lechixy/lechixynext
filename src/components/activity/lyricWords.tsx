@@ -39,21 +39,59 @@ export function lineAccents(line: LyricLine): WordAccents {
     };
 }
 
-export function renderLyricWords(text: string, words?: LyricWord[], accents?: WordAccents) {
+/** Whether a theme breaks its words into letters that scatter when it bursts. */
+export function shattersLetters(emphasis: Parameters<typeof getLyricTheme>[0]) {
+    return getLyricTheme(emphasis).motion === "explode";
+}
+
+/** `shatter` splits every word into letters, each with its own direction to fly apart in (the explode theme). */
+export function renderLyricWords(text: string, words?: LyricWord[], accents?: WordAccents, shatter = false) {
     const ending = accents?.ending;
+    if (!words && shatter) return shards(text);
     return words?.map((word, index) => (
         <SungWord word={word} sustained={word.endMs - word.startMs >= (accents?.threshold ?? Infinity)}
-            heldEnding={Boolean(ending && word.startMs === ending.startMs && word.endMs === ending.endMs)} key={index} />
+            heldEnding={Boolean(ending && word.startMs === ending.startMs && word.endMs === ending.endMs)}
+            shatter={shatter} key={index} />
     )) ?? text;
 }
 
-const SungWord = memo(function SungWord({ word, sustained, heldEnding }: {
-    word: LyricWord; sustained: boolean; heldEnding: boolean;
+/** A repeatable random number in [0, 1) for a seed, so a letter scatters the same way on every render. */
+function scatterRandom(seed: number) {
+    let t = (seed + 0x6d2b79f5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Where a letter flies when its word bursts: outward from the word's middle, mostly upward, at a random angle. */
+function scatter(startMs: number, index: number, count: number) {
+    const random = (salt: number) => scatterRandom(Math.round(startMs) * 31 + index * 977 + salt);
+    const outward = count > 1 ? (index - (count - 1) / 2) / (count - 1) : 0;
+    return {
+        "--burst-x": `${(outward * 1.5 + (random(1) - 0.5) * 1.1).toFixed(2)}em`,
+        "--burst-y": `${(-0.25 - random(2) * 0.95 + (random(3) < 0.3 ? 1.1 : 0)).toFixed(2)}em`,
+        "--burst-spin": `${Math.round((random(4) - 0.5) * 260)}deg`,
+        "--burst-delay": `${Math.round(random(5) * 40)}ms`,
+    };
+}
+
+/** A line without word timing still bursts apart letter by letter; spaces stay plain text so they keep their width. */
+function shards(text: string) {
+    const parts = graphemeSegmenter ? Array.from(graphemeSegmenter.segment(text), part => part.segment) : Array.from(text);
+    let seed = 0;
+    for (const character of text) seed = (seed * 31 + character.codePointAt(0)!) >>> 0;
+    return parts.map((part, index) => /^\s+$/u.test(part) ? part : (
+        <span key={index} className={styles.shard} style={scatter(seed, index, parts.length) as CSSProperties}>{part}</span>
+    ));
+}
+
+const SungWord = memo(function SungWord({ word, sustained, heldEnding, shatter }: {
+    word: LyricWord; sustained: boolean; heldEnding: boolean; shatter: boolean;
 }) {
     const { text, startMs, endMs } = word;
     const core = text.trim();
     const timing = { "--word-start": startMs, "--word-length": Math.max(1, endMs - startMs) } as CSSProperties;
-    if ((!sustained && !heldEnding) || !core) return <span className={styles.word} style={timing}>{text}</span>;
+    if ((!sustained && !heldEnding && !shatter) || !core) return <span className={styles.word} style={timing}>{text}</span>;
 
     const start = text.indexOf(core);
     const letters = graphemeSegmenter && /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{P}\p{N}]+$/u.test(core)
@@ -65,7 +103,8 @@ const SungWord = memo(function SungWord({ word, sustained, heldEnding }: {
         <span className={styles.accentWord} aria-hidden="true" data-held-ending={heldEnding}
             style={{ ...timing, "--letter-count": letters.length } as CSSProperties}>
             {letters.map((letter, index) => (
-                <span key={index} className={styles.letter} style={{ "--letter-index": index } as CSSProperties}>{letter}</span>
+                <span key={index} className={styles.letter}
+                    style={{ "--letter-index": index, ...(shatter && scatter(startMs, index, letters.length)) } as CSSProperties}>{letter}</span>
             ))}
         </span>
         <span className={styles.word} style={timing}>{text.slice(start + core.length)}</span>

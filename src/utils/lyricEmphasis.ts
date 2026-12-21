@@ -137,7 +137,7 @@ const aliases: Record<ClassicTheme, string> = {
     death: "died|die|dying|dead|death|öldü|öldüm|öldün|ölür|ölmek|ölüm|ölü|ölüyorum|öldürmek|öldürdüm|öldürdün|öldürdü|killed|geber|gebermek|geberdi",
     cops: "cop|cops|police|polis|polisler|polislerim|polislerce",
     surprise: "ay|ayy|ayyy|hey|wow|whoa|no way|vay|vay be|vayy|oha|aman|yuh",
-    disgust: "ew|eww|yuck|ugh|ıyy|ıy|iğrenç|iğreniyorum|tiksinti|tiksindim",
+    disgust: "ew|eww|yuck|ugh|ıyy|ıy|iğrenç|iğreniyorum|tiksinti|tiksindim|nasty|gross|pis",
     lie: "lie|lies|lied|lying|liar|yalan|yalanlar|yalanın|yalancı|yalan söyle|yalan söyledin",
     baby: "baby|babe|babies|bebeğim|bebeğime|bebek",
     girl: "girl|girls|kız|kızım|kızlar",
@@ -161,7 +161,7 @@ const aliases: Record<ClassicTheme, string> = {
     reassurance: "korkma|korkmayın|korkmayasın|don't be afraid|do not fear|fear not|don't worry|no fear|no worries",
     joy: "sevinç|sevin|sevindim|neşe|mutluluk|joy|joyful|delight|happiness|gül bana",
     magic: "büyü|büyülü|sihir|tılsım|magic|magical|spell|enchantment",
-    impact: "vur|vurdu|vurdun|vuruyor|vuruş|hit|hits|strike|struck",
+    impact: "vur|vurdu|vurdun|vuruyor|vuruş|hit|hits|strike|struck|kick|kicks|kicked|kicking|tekme|tekmeledi|tekmeledin|tekmeliyor",
     sad: "mutsuz|mutsuzluk|üzgün|üzüntü|hüzün|sad|unhappy|sorrow|heartbroken",
     absence: "sensiz|onsuz|bensiz|kimsesiz|without you|without him|without her|loveless|heartless|homeless",
     snow: "kar|kar yağıyor|kar tanesi|snow|snowing|snowflake|snowflakes",
@@ -243,6 +243,14 @@ const comma = /[,،，]/u;
 const vowel = /[aeıioöuüâîû]/u;
 const repeatedLetters = /(\p{L})\1+/gu;
 
+/** English “-in'” with the g dropped, as in “dyin'”, “pretendin'”, “thinkin'”. */
+const droppedG = /^\p{L}{2,}in$/u;
+
+/** The word with its dropped g back (“dyin'” → “dying”), when an apostrophe follows it. */
+function restoreDroppedG(word: string, after: string) {
+    return droppedG.test(word) && closingApostrophe.test(after) ? `${word}g` : word;
+}
+
 function expandProgressive(word: string) {
     return word.replace(shortProgressive, (_, vowel, ending = "") => `${vowel}yor${shortProgressiveEndings[ending]}`);
 }
@@ -264,7 +272,8 @@ function wordTokens(text: string) {
                 index++;
             }
         }
-        const expanded = expandProgressive(original);
+        const restored = restoreDroppedG(original, text.slice(end));
+        const expanded = restored !== original ? restored : expandProgressive(original);
         tokens.push({
             word: normalize(expanded), spelling: original, expanded, start,
             end: expanded !== original && closingApostrophe.test(text.slice(end)) ? end + 1 : end,
@@ -733,7 +742,7 @@ export function splitLyricEffectWords(text: string, words?: LyricWord[]) {
         const start = word.index!;
         let end = start + word[0].length;
         const original = spelling(word[0]);
-        if (closingApostrophe.test(text.slice(end)) && (shortProgressive.test(original)
+        if (closingApostrophe.test(text.slice(end)) && (shortProgressive.test(original) || droppedG.test(original)
             || keywords.get(keywordSpelling(original))?.trailingApostrophe)) end++;
         add(offset, start, false);
         add(start, end, true);

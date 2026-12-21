@@ -14,7 +14,12 @@ import {
 } from "utils/lyrics";
 import styles from "./SpotifyLyrics.module.scss";
 import TunnelLyrics, { type TunnelBackdrop } from "./TunnelLyrics";
-import { lineAccents, renderLyricWords, themePresentation, type WordAccents } from "./lyricWords";
+import { lineAccents, renderLyricWords, shattersLetters, themePresentation, type WordAccents } from "./lyricWords";
+import { applySweep, measureSweep, type SweepStrip } from "./lyricSweep";
+import { RowLag } from "./rowLag";
+
+const sweepTargets = `.${styles.word}, .${styles.accentWord}`;
+const sweepLetters = `.${styles.letter}`;
 
 type Playback = ApiRespond["spotify"]["timestamps"];
 type RequestState = Lyrics | { kind: "loading" } | { kind: "error"; retryAt?: number };
@@ -378,11 +383,11 @@ const PlainLyricText = memo(function PlainLyricText({ text }: { text: string }) 
 });
 
 
-const InteractiveLyricWords = memo(function InteractiveLyricWords({ text, words, accents }: {
-    text: string; words?: LyricWord[]; accents?: WordAccents;
+const InteractiveLyricWords = memo(function InteractiveLyricWords({ text, words, accents, shatter }: {
+    text: string; words?: LyricWord[]; accents?: WordAccents; shatter?: boolean;
 }) {
     return splitLyricEffectWords(text, words).map((part, index) => {
-        const content = renderLyricWords(part.text, part.words, accents);
+        const content = renderLyricWords(part.text, part.words, accents, shatter);
         if (!part.interactive) return <span key={index}>{content}</span>;
         return (
             <button type="button" className={styles.effectWord} data-lyric-effect={part.text}
@@ -405,6 +410,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
     const list = useRef<HTMLOListElement>(null);
     const followButton = useRef<HTMLButtonElement>(null);
     const scrollAnimation = useRef<{ stop(): void } | null>(null);
+    const rowLag = useRef(new RowLag());
     const manualTimer = useRef<number | undefined>(undefined);
     const expectedScroll = useRef(0);
     const currentFocus = useRef(0);
@@ -436,11 +442,17 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
         };
         scrollAnimation.current?.stop();
         if (immediate || reduceMotion || Math.abs(target - view.scrollTop) < 2) {
+            rowLag.current.reset();
             scrollTo(target);
         } else {
+            // A soft spring for the list, while each row trails it a little (rowLag), lower rows the most.
             scrollAnimation.current = animate(view.scrollTop, target, {
-                type: "spring", stiffness: 320, damping: 38, restDelta: 0.5,
-                onUpdate: scrollTo,
+                type: "spring", stiffness: 170, damping: 23, restDelta: 0.5,
+                onUpdate: position => {
+                    const before = view.scrollTop;
+                    scrollTo(position);
+                    if (list.current) rowLag.current.drag(view, list.current, view.scrollTop - before);
+                },
             });
         }
     }, [reduceMotion]);
@@ -469,6 +481,9 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
         let frame = 0;
         let lastWallTime = 0;
         let lastActive: number | undefined;
+        let lastFrame = performance.now();
+        // The measured fill of the sung line, until the line or the layout changes.
+        let sweep: { row: HTMLElement; strips: SweepStrip[] } | null = null;
         let emphasisElement: HTMLElement | null = null;
         let emphasisRow = -1;
         let emphasisIndex = -1;
@@ -517,8 +532,11 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
                 const element = list.current?.children[current] as HTMLElement | undefined;
                 if (row.kind === "gap") {
                     element?.style.setProperty("--gap-progress", String((elapsed - row.startMs) / (row.endMs - row.startMs)));
-                } else if (row.words) {
-                    element?.style.setProperty("--lyric-ms", String(Math.min(elapsed, row.endMs)));
+                } else if (row.words && element) {
+                    // Unclamped: a held word's letters keep settling for a moment after the line's last word.
+                    element.style.setProperty("--lyric-ms", String(elapsed));
+                    if (sweep?.row !== element) sweep = { row: element, strips: measureSweep(element, sweepTargets, sweepLetters) };
+                    applySweep(sweep.strips, elapsed);
                 }
             }
             const cues = visible && !document.hidden && !panel?.dataset.wordPreview && current >= 0 && elapsed < row.endMs
@@ -540,14 +558,17 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             lastWallTime = now;
         };
 
-        const tick = () => {
+        const tick = (time: number) => {
             update();
+            rowLag.current.step(time - lastFrame);
+            lastFrame = time;
             frame = window.requestAnimationFrame(tick);
         };
         const syncVisibility = () => {
             window.cancelAnimationFrame(frame);
             if (visible && !document.hidden) {
                 update(true);
+                lastFrame = performance.now();
                 frame = window.requestAnimationFrame(tick);
             } else {
                 scrollAnimation.current?.stop();
@@ -559,6 +580,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             syncVisibility();
         });
         const resize = new ResizeObserver(() => {
+            sweep = null;
             if (follow.current) align(currentFocus.current, true);
         });
 
@@ -573,6 +595,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
             observer.disconnect();
             resize.disconnect();
             scrollAnimation.current?.stop();
+            rowLag.current.reset();
             showEmphasis(-1, -1);
             document.removeEventListener("visibilitychange", syncVisibility);
         };
@@ -649,7 +672,8 @@ const LyricRow = memo(function LyricRow({ presentation, active, distance }: {
                 data-emphasis-theme={emphasis.theme}>
                 <span className={styles.emphasisSymbols} aria-hidden="true" />
                 <span className={styles.emphasisText} data-word-timed={Boolean(words)}>
-                    <InteractiveLyricWords text={text} words={words} accents={accents ?? undefined} />
+                    <InteractiveLyricWords text={text} words={words} accents={accents ?? undefined}
+                        shatter={shattersLetters(emphasis)} />
                 </span>
             </span>
         );
@@ -657,10 +681,11 @@ const LyricRow = memo(function LyricRow({ presentation, active, distance }: {
 
     // Backing vocals (the bracketed words) sit under the lead as a smaller second row, so both read together.
     return (
-        <li className={styles.line} dir="auto" aria-current={active ? "true" : undefined} data-distance={distance}>
+        <li className={styles.line} dir="auto" aria-current={active ? "true" : undefined} data-distance={distance}
+            data-sweep-strip>
             {presentation.lead && renderPieces(presentation.lead.pieces, leadAccents)}
             {presentation.backing && (
-                <span className={styles.backingVocals} data-alone={!presentation.lead || undefined}>
+                <span className={styles.backingVocals} data-alone={!presentation.lead || undefined} data-sweep-strip>
                     {renderPieces(presentation.backing.pieces, backingAccents)}
                 </span>
             )}

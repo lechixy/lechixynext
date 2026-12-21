@@ -471,7 +471,8 @@ export const expandedLyricThemes = {
     mask: {
         style: { colors: ["#f4e8ff", "#9b8cc4"], middle: "#dbc0e5", symbols: ["◒", "◓"], direction: 1, motion: "split" },
         pairs: [["maske", "mask"], ["maskeli balo", "masquerade"], ["maskeyi çıkar", "take off the mask"]],
-        variants: ["maskeli", "maskeler", "masks", "masked", "masquerades", "masked ball"],
+        variants: ["maskeli", "maskeler", "masks", "masked", "masquerades", "masked ball",
+            "pretend", "pretends", "pretended", "pretending", "rol yapmak", "rol yapıyorsun", "numara yapma", "numara yapıyorsun"],
         nouns: "maske", nounPhrases: [["maskeli", "balo"]],
     },
     pang: {

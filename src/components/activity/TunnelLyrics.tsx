@@ -3,7 +3,8 @@ import { useReducedMotion } from "motion/react";
 import { prepareLyricEmphasis } from "utils/lyricEmphasis";
 import { getPlaybackElapsed, splitBackingVocals, type LyricLine, type LyricWord } from "utils/lyrics";
 import type { ApiRespond } from "utils/types";
-import { lineAccents, renderLyricWords, themePresentation } from "./lyricWords";
+import { lineAccents, renderLyricWords, shattersLetters, themePresentation } from "./lyricWords";
+import { applySweep, measureSweep, type SweepStrip } from "./lyricSweep";
 import lyricStyles from "./SpotifyLyrics.module.scss";
 import styles from "./TunnelLyrics.module.scss";
 
@@ -30,6 +31,15 @@ type TunnelUnit = {
     /** Offset from the tunnel axis, as a fraction of the stage width and height. */
     x: number;
     y: number;
+    /** Each unit takes its own route: it swings in from this offset (fraction of the stage, at the far end of the
+     * tunnel), and once sung it leaves drifting this way and turning this many degrees. */
+    curveX: number;
+    curveY: number;
+    exitX: number;
+    exitY: number;
+    spin: number;
+    /** For a backing vocal sung with a lead: the lead's index in the unit list. It is drawn glued under it. */
+    partner?: number;
 };
 
 /** `tint` picks which album colour the star's streak starts from. */
@@ -54,6 +64,10 @@ const lighten = ([r, g, b]: Rgb, amount: number): Rgb =>
 const FOCAL = 520;
 /** Depth travelled per millisecond of song time. */
 const SPEED = 0.55;
+/** How long after a unit ends its time is still written, for held letters to settle and their glow to fade. */
+const SETTLE_MS = 1000;
+const sweepTargets = `.${lyricStyles.word}, .${lyricStyles.accentWord}`;
+const sweepLetters = `.${lyricStyles.letter}`;
 const FAR_Z = 2600;
 const STAR_FAR_Z = 2400;
 /** How long a finished word takes to fly past and fade, in depth units. */
@@ -172,6 +186,21 @@ const BACKING_DROP = 0.17;
 const BACKING_ONLY_DROP = 0.1;
 /** Horizontal distance between backing units that share a lead word (fraction of the width). */
 const BACKING_SPACING = 0.26;
+/** A unit's own route: a swing in from a random side, and a drift and turn in a random direction on its way out. */
+function route(random: () => number) {
+    const inAngle = random() * Math.PI * 2;
+    const inReach = 0.12 + random() * 0.3;
+    const outAngle = random() * Math.PI * 2;
+    const outReach = 0.08 + random() * 0.22;
+    return {
+        curveX: Math.cos(inAngle) * inReach,
+        curveY: Math.sin(inAngle) * inReach * 0.7,
+        exitX: Math.cos(outAngle) * outReach,
+        exitY: Math.sin(outAngle) * outReach * 0.7,
+        spin: (random() - 0.5) * 24,
+    };
+}
+
 /** Backing vocals under a lead join into phrases up to this size. */
 const MAX_PHRASE_WORDS = 6;
 const MAX_PHRASE_CHARS = 28;
@@ -189,7 +218,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
     const layerUnits = (line: LyricLine, backing: boolean, phrase = false) => {
         const accents = lineAccents(line);
         const { cues, pieces } = prepareLyricEmphasis(line);
-        const lineUnits: Omit<TunnelUnit, "x" | "y">[] = [];
+        const lineUnits: Omit<TunnelUnit, "x" | "y" | "curveX" | "curveY" | "exitX" | "exitY" | "spin">[] = [];
         let cueIndex = 0;
 
         const pushWords = (tokens: LyricWord[]) => {
@@ -267,7 +296,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                         <span className={lyricStyles.emphasis} {...themePresentation(emphasis)} data-emphasis-theme={emphasis.theme}>
                             <span className={lyricStyles.emphasisSymbols} aria-hidden="true" />
                             <span className={lyricStyles.emphasisText} data-word-timed="true">
-                                {renderLyricWords(text, words, accents)}
+                                {renderLyricWords(text, words, accents, shattersLetters(emphasis))}
                             </span>
                         </span>
                     ),
@@ -281,6 +310,7 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
         return lineUnits;
     };
 
+    const partnerOf = new Map<TunnelUnit, TunnelUnit>();
     lines.forEach((source, lineIndex) => {
         const layers = splitBackingVocals({ ...source, words: timedWords(source, lines[lineIndex + 1]) });
         const lead = layers.lead ? layerUnits(layers.lead, false) : [];
@@ -289,15 +319,17 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
         // Organic staggering: the first word of a line starts near the axis and the rest alternate sides,
         // so the words waiting behind stay readable. Lines lean above and below the axis in turn.
         const random = seeded(lineIndex * 7919 + 17);
-        const side = random() < 0.5 ? -1 : 1;
+        let side = random() < 0.5 ? -1 : 1;
         const lineY = (lineIndex % 2 ? 0.06 : -0.06) + (random() - 0.5) * 0.06;
         const placed: TunnelUnit[] = (lead.length ? lead : backing).map((unit, index) => {
-            const direction = index % 2 === 0 ? side : -side;
+            // Mostly alternating sides, but now and then two words in a row lean the same way.
+            if (index > 0 && random() < 0.72) side = -side;
             const spread = index === 0 ? 0.05 : 0.07 + random() * 0.15;
             return {
                 ...unit,
-                x: direction * spread * (0.6 + random() * 0.4),
+                x: side * spread * (0.6 + random() * 0.4),
                 y: lineY + (random() - 0.5) * 0.14 + (lead.length ? 0 : BACKING_ONLY_DROP),
+                ...route(random),
             };
         });
 
@@ -312,16 +344,26 @@ function tunnelUnits(lines: LyricLine[]): TunnelUnit[] {
                 const partner = partners[index];
                 const siblings = partners.filter(other => other === partner).length;
                 const order = partners.slice(0, index).filter(other => other === partner).length;
-                placed.push({
+                // It shares its lead's route, so the two travel together and never cross.
+                const glued: TunnelUnit = {
                     ...unit,
                     endMs: Math.max(unit.endMs, partner.endMs),
                     x: partner.x + (order - (siblings - 1) / 2) * BACKING_SPACING,
                     y: partner.y + BACKING_DROP,
-                });
+                    curveX: partner.curveX,
+                    curveY: partner.curveY,
+                    exitX: partner.exitX,
+                    exitY: partner.exitY,
+                    spin: partner.spin,
+                };
+                partnerOf.set(glued, partner);
+                placed.push(glued);
             });
         }
         units.push(...placed.sort((a, b) => a.startMs - b.startMs));
     });
+    const indexOf = new Map(units.map((unit, index) => [unit, index]));
+    for (const [unit, partner] of partnerOf) unit.partner = indexOf.get(partner);
     return units;
 }
 
@@ -411,6 +453,8 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
         // Every unit is measured in one batch up front. Measuring a word the moment it appears forced a layout
         // in the middle of the frame's style writes, which made the animation hitch.
         const shown = new Set<number>();
+        // Each unit's soft karaoke fill (see lyricSweep), measured in the same batch.
+        const sweeps: SweepStrip[][] = [];
         const measureAll = () => {
             fit.clear();
             const list = items.current;
@@ -427,6 +471,9 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                     width: itemWidth,
                     height: item.offsetHeight,
                 });
+                // The line, not the item, so the soft edge follows the unit's own font size.
+                const line = item.firstElementChild as HTMLElement | null;
+                sweeps[index] = line ? measureSweep(line, sweepTargets, sweepLetters) : [];
             });
             list.forEach((item, index) => {
                 if (!item) return;
@@ -495,6 +542,129 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
         let frame = 0;
         const visible = new Set<number>();
         const writtenStyles: { filter: string; zIndex: string; sung: boolean; phase: number }[] = [];
+        type Box = { x: number; y: number; width: number; height: number };
+        type Placement = {
+            index: number; item: HTMLDivElement; unit: TunnelUnit; box: Box; z: number;
+            /** Depth scale of its spot, and how much its own size shrinks to fit the stage. */
+            pointScale: number; fitScale: number; scale: number; turn: number; alpha: number;
+            /** The index of the lead it moves with (its own index unless it is a glued backing vocal). */
+            group: number;
+            /** The frame it was placed in, so a stale entry from an earlier frame is never used as a partner. */
+            frame: number;
+        };
+        type Group = { lead: Placement; members: Placement[]; box: Box; solid: boolean };
+        const placements: Placement[] = [];
+        const placing: Placement[] = [];
+        const groups = new Map<number, Group>();
+        const ordered: Group[] = [];
+        const taken: Box[] = [];
+        /** Per group lead: how visible it is now, eased so a word fades smoothly as it passes behind another. */
+        const clearOf = new Map<HTMLDivElement, number>();
+        let frameCount = 0;
+        const union = (boxes: Box[]): Box => {
+            let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+            for (const box of boxes) {
+                left = Math.min(left, box.x - box.width / 2);
+                right = Math.max(right, box.x + box.width / 2);
+                top = Math.min(top, box.y - box.height / 2);
+                bottom = Math.max(bottom, box.y + box.height / 2);
+            }
+            return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
+        };
+
+        // Lays out one frame's words: glues each backing vocal under its lead, then moves words off each other.
+        const settle = (dt: number, active: number, now: number) => {
+            // 1. A backing vocal sung with a lead sits right under the lead as drawn, at the lead's depth, so the
+            // two can never overlap however the lead moves. Several under one lead stand side by side.
+            groups.clear();
+            for (const placement of placing) {
+                const partnerIndex = placement.unit.partner;
+                const partner = partnerIndex === undefined ? undefined : placements[partnerIndex];
+                const lead = partner && partner.frame === frameCount ? partner : placement;
+                placement.group = lead.index;
+                const group = groups.get(lead.index) ?? { lead, members: [], box: lead.box, solid: false };
+                groups.set(lead.index, group);
+                if (placement !== lead) group.members.push(placement);
+            }
+            for (const group of groups.values()) {
+                const { lead, members } = group;
+                if (members.length) {
+                    const gap = lead.box.height * 0.1;
+                    const spacing = lead.box.height * 0.25;
+                    // Sizes at the lead's depth: the item's own size times the lead's depth scale.
+                    let total = 0;
+                    let tallest = 0;
+                    for (const member of members) {
+                        const size = fit.get(member.index);
+                        member.scale = lead.pointScale * member.fitScale;
+                        member.box = { x: 0, y: 0, width: (size?.width ?? 0) * member.scale, height: (size?.height ?? 0) * member.scale };
+                        total += member.box.width;
+                        tallest = Math.max(tallest, member.box.height);
+                    }
+                    total += spacing * (members.length - 1);
+                    let left = lead.box.x - total / 2;
+                    const y = lead.box.y + lead.box.height / 2 + gap + tallest / 2;
+                    for (const member of members) {
+                        member.box.x = left + member.box.width / 2;
+                        member.box.y = y;
+                        member.turn = lead.turn;
+                        left += member.box.width + spacing;
+                    }
+                }
+                group.box = members.length ? union([lead.box, ...members.map(member => member.box)]) : lead.box;
+                // Sung, held or flying out: what words on their way in must keep clear of.
+                group.solid = [lead, ...members].some(member => member.z <= 0 && member.alpha > 0.15);
+            }
+
+            // 2. Words never move out of each other's way: a word keeps its own path, and where it passes behind a
+            // more prominent one it dims by how much of it is covered (to a quarter at most, as the tunnel always
+            // did), so the one in front reads clearly while the one behind still shows through. Most
+            // prominent first: the sung group, groups being sung now, departing ones (newest first), then
+            // incoming ones (nearest first). The order is stable from frame to frame, and the fade eases, so a
+            // word does not flicker as it crosses another.
+            const activeLead = active >= 0 && placements[active]?.frame === frameCount ? placements[active].group : -1;
+            const rank = (group: Group) => {
+                if (group.lead.index === activeLead) return 0;
+                if (!group.solid) return 3;
+                const singing = [group.lead, ...group.members].some(member => member.unit.startMs <= now && now < member.unit.endMs);
+                return singing ? 1 : 2;
+            };
+            ordered.length = 0;
+            for (const group of groups.values()) ordered.push(group);
+            ordered.sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? a.lead.z - b.lead.z : b.lead.index - a.lead.index));
+            const fadeIn = 1 - Math.exp(-dt / 160);
+            const fadeOut = 1 - Math.exp(-dt / 60);
+            taken.length = 0;
+            for (const group of ordered) {
+                let clear = 1;
+                if (group.lead.index !== activeLead) {
+                    for (const other of taken) {
+                        const overlap = overlapOf(group.box, other);
+                        if (overlap) clear = Math.min(clear, 1 - 0.75 * Math.min(1, overlap.covered * 1.5));
+                    }
+                }
+                const previous = clearOf.get(group.lead.item) ?? clear;
+                const visibility = previous + (clear - previous) * (clear < previous ? fadeOut : fadeIn);
+                clearOf.set(group.lead.item, visibility);
+                for (const placement of [group.lead, ...group.members]) {
+                    const { box } = placement;
+                    placement.item.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px) ` +
+                        `translate(-50%, -50%) rotate(${placement.turn.toFixed(2)}deg) scale(${placement.scale.toFixed(4)})`;
+                    placement.item.style.opacity = (placement.alpha * visibility).toFixed(3);
+                }
+                // A word too faint to read does not hide the ones behind it.
+                const brightness = Math.max(group.lead.alpha, ...group.members.map(member => member.alpha)) * visibility;
+                if (brightness > 0.12) taken.push(group.box);
+            }
+            placing.length = 0;
+        };
+        /** How far two boxes overlap on each axis (with a little breathing room), and how much of `box` is covered. */
+        const overlapOf = (box: Box, other: Box) => {
+            const x = (box.width + other.width) / 2 + 6 - Math.abs(box.x - other.x);
+            const y = (box.height + other.height) / 2 + 4 - Math.abs(box.y - other.y);
+            if (x <= 0 || y <= 0) return null;
+            return { x, y, covered: Math.min(1, (x * y) / Math.max(1, box.width * box.height)) };
+        };
         let activeCue: HTMLElement | null = null;
         let activeCueUnit = -1;
 
@@ -619,7 +789,6 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
             context.globalAlpha = 1;
 
             // Words: placed in depth, with the time fed to the shared CSS for the sung-progress gradient and letters.
-            let sungBox: { x: number; y: number; width: number; height: number } | null = null;
             for (let index = Math.max(0, (active >= 0 ? active : upcoming) - 6); index < units.length && index >= 0; index++) {
                 const unit = units[index];
                 let z: number;
@@ -637,6 +806,8 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
 
                 let alpha: number;
                 let blur: number;
+                // How far the word has flown past since it was sung, 0 to 1.
+                let past = 0;
                 if (z > 0) {
                     // Upcoming words stay in the background (at most about half bright) so the sung word stands out.
                     alpha = (0.2 + 0.35 * (1 - smoothstep(0, 900, z))) * (1 - smoothstep(FAR_Z * 0.75, FAR_Z, z));
@@ -644,7 +815,7 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                 } else {
                     // Only the flight after the word ends counts, so a long-held word stays sharp while it is sung.
                     // It fades faster than it blurs, so it leaves as a soft glow instead of a smear.
-                    const past = Math.min(1, Math.max(0, now - unit.endMs) * SPEED * 1.4 / FLY_PAST_Z);
+                    past = Math.min(1, Math.max(0, now - unit.endMs) * SPEED * 1.4 / FLY_PAST_Z);
                     alpha = 1 - smoothstep(0, 0.6, past);
                     blur = 12 * past ** 1.6;
                 }
@@ -666,21 +837,32 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                     };
                     fit.set(index, size);
                 }
-                const point = project(unit.x * width, unit.y * height, z, 1);
+                // Its own route: it swings in from its side of the tunnel, easing onto its place as it nears, and
+                // leaves drifting and turning its own way. Reduced motion keeps the straight path.
+                const far = reduceMotion || z <= 0 ? 0 : Math.min(1, z / FAR_Z);
+                const swing = far * far;
+                const away = reduceMotion ? 0 : past * past;
+                const point = project(
+                    (unit.x + unit.curveX * swing + unit.exitX * away) * width,
+                    (unit.y + unit.curveY * swing + unit.exitY * away) * height, z, 1);
                 const scale = point.scale * size.scale;
                 const box = { x: point.x, y: point.y, width: size.width * scale, height: size.height * scale };
-                if (index === active) sungBox = box;
-                else if (sungBox && z > 0) {
-                    // An upcoming word that drifts across the sung one fades back so the two never read as one.
-                    const overlapX = Math.max(0, (box.width + sungBox.width) / 2 - Math.abs(box.x - sungBox.x));
-                    const overlapY = Math.max(0, (box.height + sungBox.height) / 2 - Math.abs(box.y - sungBox.y));
-                    const covered = (overlapX * overlapY) / Math.max(1, box.width * box.height);
-                    alpha *= 1 - 0.75 * Math.min(1, covered * 1.5);
-                }
-                item.style.transform = `translate(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px) translate(-50%, -50%) ` +
-                    `rotate(${tilt.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-                if (unit.backing) alpha *= 0.8;
-                item.style.opacity = alpha.toFixed(3);
+                // Drawn after every word is placed: backing vocals glue under their lead, then words step aside.
+                const placement = placements[index] ??= {
+                    index, item, unit, box, z, pointScale: 0, fitScale: 1, scale: 0, turn: 0, alpha: 0, group: index, frame: -1,
+                };
+                placement.item = item;
+                placement.unit = unit;
+                placement.box = box;
+                placement.z = z;
+                placement.pointScale = point.scale;
+                placement.fitScale = size.scale;
+                placement.scale = scale;
+                placement.turn = tilt + unit.spin * away;
+                placement.alpha = unit.backing ? alpha * 0.8 : alpha;
+                placement.group = index;
+                placement.frame = frameCount;
+                placing.push(placement);
                 // Filter, stacking and the sung time change the item's styles, so they are written only when they change.
                 // The time matters only while the word is sung (and once right after, to finish its sweep).
                 const filter = blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : "";
@@ -690,9 +872,11 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                 if (written.filter !== filter) item.style.filter = written.filter = filter;
                 if (written.zIndex !== zIndex) item.style.zIndex = written.zIndex = zIndex;
                 // Before its start or after its end a word's sweep does not change, so one write covers that phase.
-                const phase = now < unit.startMs ? 0 : now <= unit.endMs ? 1 : 2;
+                const phase = now < unit.startMs ? 0 : now <= unit.endMs + SETTLE_MS ? 1 : 2;
                 if (phase === 1 || written.phase !== phase) {
                     item.style.setProperty("--lyric-ms", String(now));
+                    const sweep = sweeps[index];
+                    if (sweep) applySweep(sweep, now);
                     written.phase = phase;
                 }
                 if (written.sung !== sung) {
@@ -701,11 +885,17 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                     else delete item.dataset.sung;
                 }
             }
+            frameCount++;
+            settle(dt, active, now);
+
             for (const index of shown) {
                 if (visible.has(index)) continue;
                 shown.delete(index);
                 const item = items.current[index];
-                if (item) item.hidden = true;
+                if (item) {
+                    item.hidden = true;
+                    clearOf.delete(item);
+                }
             }
             visible.clear();
 
