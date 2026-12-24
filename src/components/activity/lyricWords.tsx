@@ -11,9 +11,10 @@ const graphemeSegmenter = typeof Intl.Segmenter === "function"
     : null;
 
 export function themePresentation(emphasis: Parameters<typeof getLyricTheme>[0]) {
-    const { colors, symbols, direction, middle, motion } = getLyricTheme(emphasis);
+    const { colors, symbols, direction, middle, motion, letters } = getLyricTheme(emphasis);
     return {
         "data-symbol-motion": motion,
+        "data-letter-motion": letters,
         style: {
             "--meaning-start": colors[0],
             "--meaning-end": colors[1],
@@ -39,12 +40,12 @@ export function lineAccents(line: LyricLine): WordAccents {
     };
 }
 
-/** Whether a theme breaks its words into letters that scatter when it bursts. */
+/** Whether a theme moves the letters of its words one by one when it bursts (`letters` in its style). */
 export function shattersLetters(emphasis: Parameters<typeof getLyricTheme>[0]) {
-    return getLyricTheme(emphasis).motion === "explode";
+    return Boolean(getLyricTheme(emphasis).letters);
 }
 
-/** `shatter` splits every word into letters, each with its own direction to fly apart in (the explode theme). */
+/** `shatter` splits every word into letters, each knowing its place and a random way to fly (see _lyricLetters.scss). */
 export function renderLyricWords(text: string, words?: LyricWord[], accents?: WordAccents, shatter = false) {
     const ending = accents?.ending;
     if (!words && shatter) return shards(text);
@@ -63,15 +64,22 @@ function scatterRandom(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** Where a letter flies when its word bursts: outward from the word's middle, mostly upward, at a random angle. */
+/** A letter's place in its word, and where it would fly if the word burst: outward, mostly upward, at a random angle. */
 function scatter(startMs: number, index: number, count: number) {
     const random = (salt: number) => scatterRandom(Math.round(startMs) * 31 + index * 977 + salt);
     const outward = count > 1 ? (index - (count - 1) / 2) / (count - 1) : 0;
+    const chance = random(5);
     return {
+        "--letter-out": (outward * 2).toFixed(3),
+        "--letter-step": index - (count - 1) / 2,
+        "--letter-edge": Math.abs(outward * 2).toFixed(3),
+        "--letter-along": count > 1 ? (index / (count - 1)).toFixed(3) : 0,
+        "--letter-side": index % 2 ? -1 : 1,
+        "--letter-chance": chance.toFixed(3),
         "--burst-x": `${(outward * 1.5 + (random(1) - 0.5) * 1.1).toFixed(2)}em`,
         "--burst-y": `${(-0.25 - random(2) * 0.95 + (random(3) < 0.3 ? 1.1 : 0)).toFixed(2)}em`,
         "--burst-spin": `${Math.round((random(4) - 0.5) * 260)}deg`,
-        "--burst-delay": `${Math.round(random(5) * 40)}ms`,
+        "--burst-delay": `${Math.round(chance * 40)}ms`,
     };
 }
 

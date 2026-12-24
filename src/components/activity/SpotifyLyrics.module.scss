@@ -1,3 +1,5 @@
+@use "sass:meta";
+
 @property --lyrics-emphasis-level {
     syntax: "<number>";
     inherits: true;
@@ -801,8 +803,6 @@
     &::before, &::after { animation-name: lyric-fade; }
 }
 
-// Explode: when the word bursts, its letters crouch, blow apart in their own random directions (set per letter
-// in lyricWords) with a spin, then fall back together into the word.
 // Letters of a line without word timing. Each carries the fill itself, so a flying letter takes its colour along.
 .shard {
     display: inline-block;
@@ -817,27 +817,6 @@
         background-clip: text;
         color: transparent;
     }
-}
-
-.line[aria-current="true"] [data-symbol-motion="explode"][data-emphasis-burst="true"] :is(.letter, .shard) {
-    animation: lyric-explode calc(var(--meaning-burst-time, 700ms) + 260ms) var(--burst-delay, 0ms) both;
-}
-
-[data-symbol-motion="explode"] .effectWord[data-word-preview="true"] :is(.letter, .shard) {
-    animation: lyric-explode var(--word-preview-time, 900ms) var(--burst-delay, 0ms) both;
-}
-
-@keyframes lyric-explode {
-    0% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
-    12% { transform: translateY(0.04em) scale(0.86, 0.92); animation-timing-function: cubic-bezier(0.1, 0.8, 0.25, 1); }
-    42% {
-        transform: translate(var(--burst-x, 0), var(--burst-y, -0.6em)) rotate(var(--burst-spin, 0deg)) scale(1.18);
-        opacity: 0.55;
-        filter: blur(0.6px) drop-shadow(0 0 0.35em var(--meaning-end));
-        animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
-    }
-    56% { opacity: 0.45; }
-    100% { transform: none; opacity: 1; }
 }
 
 [data-symbol-motion="knot"] .emphasisSymbols,
@@ -1137,7 +1116,7 @@
 }
 
 // Explode throws the same debris as shards, while its letters burst apart (below).
-:is([data-symbol-motion="shards"], [data-symbol-motion="explode"]) .emphasisSymbols {
+[data-symbol-motion="shards"] .emphasisSymbols {
     inset-inline-start: 50%;
     inset-block-start: 38%;
 
@@ -2125,6 +2104,10 @@
     to { background-position: 0% 50%; }
 }
 
+// The drawings and the letter motions a theme can name; see the notes in each file.
+@include meta.load-css("lyricScenes");
+@include meta.load-css("lyricLetters");
+
 @media (prefers-reduced-motion: reduce) {
     .modeNotice span { animation: none; }
     .skeleton span, .gap[data-active="true"] .dots i { animation: none; }
@@ -2140,9 +2123,7 @@
     .emphasisSymbols { display: none; }
     :where(.panel:not([data-word-preview="true"]) .line[aria-current="true"])
         [data-symbol-motion="mirage"][data-emphasis-burst="true"] :is(.word, .letter, .emphasisText[data-word-timed="false"] .effectText),
-    :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText,
-    .line[aria-current="true"] [data-symbol-motion="explode"][data-emphasis-burst="true"] :is(.letter, .shard),
-    [data-symbol-motion="explode"] .effectWord[data-word-preview="true"] :is(.letter, .shard) { animation: none; }
+    :where([data-symbol-motion="mirage"]) .effectWord[data-word-preview="true"] .effectText { animation: none; }
     .effectWord[data-word-preview="true"] { animation: none; --lyrics-emphasis-level: 1; }
 }
 

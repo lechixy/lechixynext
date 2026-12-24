@@ -6,9 +6,6 @@ const path = require("node:path");
 const ts = require("typescript");
 
 const root = path.resolve(__dirname, "..");
-const outIndex = process.argv.indexOf("--out");
-if (outIndex < 0 || !process.argv[outIndex + 1]) throw new Error("Pass --out <Lyri repository path>");
-const out = path.resolve(process.argv[outIndex + 1]);
 
 // Same loading method as build-lyrics-preview.cjs: transpile each module and evaluate it with a tiny require.
 const moduleSources = {};
@@ -83,6 +80,16 @@ const catalog = {
     turkishVerbs: builtIn(emphasis.turkishVerbs, "verbs"),
 };
 
+/** The lyric themes as data, as build-lyrics-effects.cjs publishes them. */
+exports.lyricCatalog = () => JSON.parse(JSON.stringify(catalog));
+
+if (require.main === module) exportForApp();
+
+function exportForApp() {
+const outIndex = process.argv.indexOf("--out");
+if (outIndex < 0 || !process.argv[outIndex + 1]) throw new Error("Pass --out <Lyri repository path>");
+const out = path.resolve(process.argv[outIndex + 1]);
+
 // Reference lines: every theme's own words alone and inside a sentence, Turkish suffix cases and awkward characters.
 const lines = new Set();
 for (const theme of themes) {
@@ -156,3 +163,4 @@ write("app/src/main/assets/lyric-themes.json", catalog);
 write("app/src/test/resources/lyric-themes.json", catalog);
 write("app/src/test/resources/lyric-emphasis-golden.json", golden);
 console.log(`${themes.length} themes, ${sampleLines.length} sample lines, ${cueLines.length} cue lines`);
+}

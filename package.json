@@ -7,9 +7,10 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/build-lyrics-effects.cjs --deploy && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "effects": "node scripts/build-lyrics-effects.cjs && node scripts/build-lyrics-preview.cjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
