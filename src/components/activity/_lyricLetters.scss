@@ -1,0 +1,275 @@
+// Letter motions: what the letters of a themed word do while it bursts. A theme names one in `style.letters`.
+//
+// To add one, write a `letters("name", ...)` block with its keyframes, add the name to `LetterMotion` in
+// utils/lyricThemes.ts and run `yarn effects`. Both the site and the Lyri app then have it.
+//
+// lyricWords.tsx sets these on every letter, so each can go its own way:
+//   --letter-out     -1 at the word's start, 0 in its middle, 1 at its end
+//   --letter-step    how many letters it is from the middle, with its sign
+//   --letter-edge    0 in the middle, 1 at either end
+//   --letter-along   0 at the first letter, 1 at the last
+//   --letter-side    1 and -1 in turn
+//   --letter-chance  random, 0 to 1
+//   --burst-x, --burst-y, --burst-spin   a random way to fly off: em, em and degrees
+// The app reads values that are sums of these times a number, so keep to `calc(a + b * var(--letter-…))`.
+
+@mixin letters($name, $extra: 0ms, $delay: 0ms, $origin: 50% 85%) {
+    .line[aria-current="true"] [data-letter-motion="#{$name}"][data-emphasis-burst="true"] :is(.letter, .shard),
+    [data-letter-motion="#{$name}"] .effectWord[data-word-preview="true"] :is(.letter, .shard) {
+        animation: lyric-letters-#{$name} calc(var(--meaning-burst-time, 700ms) + var(--letter-extra, #{$extra})) $delay both;
+        transform-origin: $origin;
+    }
+
+    @keyframes lyric-letters-#{$name} { @content; }
+}
+
+// Every pose names the same functions in the same order, so poses blend part by part.
+@mixin pose($x: 0em, $y: 0em, $turn: 0deg, $skew: 0deg, $sx: 1, $sy: $sx, $alpha: 1, $glow: 0) {
+    transform: translate($x, $y) rotate($turn) skewX($skew) scale($sx, $sy);
+    opacity: $alpha;
+    filter: drop-shadow(0 0 0.35em color-mix(in srgb, var(--meaning-end) calc(#{$glow} * 100%), transparent));
+}
+
+@mixin rest { transform: none; opacity: 1; }
+
+$spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+$glide: cubic-bezier(0.4, 0, 0.2, 1);
+$drop: cubic-bezier(0.5, 0, 0.9, 0.6);
+$blast: cubic-bezier(0.1, 0.8, 0.25, 1);
+
+// The letters of a tapped word set off one after another (260ms at most) and are all back when its preview ends.
+.effectWord[data-word-preview="true"] { --letter-extra: -260ms; }
+
+// They crouch, blow apart in their own directions, then fall back together.
+@include letters("explode", 260ms, var(--burst-delay, 0ms)) {
+    0% { @include rest; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+    12% { @include pose($y: 0.04em, $sx: 0.86, $sy: 0.92); animation-timing-function: $blast; }
+    42% {
+        @include pose($x: var(--burst-x, 0em), $y: var(--burst-y, 0em), $turn: var(--burst-spin, 0deg), $sx: 1.18, $alpha: 0.55, $glow: 1);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    100% { @include rest; }
+}
+
+// One little jump after another.
+@include letters("hop", 120ms, calc(var(--letter-along) * 170ms), 50% 100%) {
+    0% { @include rest; animation-timing-function: ease-out; }
+    14% { @include pose($sx: 1.08, $sy: 0.86); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    40% { @include pose($y: -0.36em, $turn: calc(var(--letter-side) * 5deg), $sx: 0.95, $sy: 1.1, $glow: 0.7); animation-timing-function: $drop; }
+    64% { @include pose($sx: 1.1, $sy: 0.86); animation-timing-function: ease-out; }
+    82% { @include pose($y: -0.06em); animation-timing-function: ease-in; }
+    100% { @include rest; }
+}
+
+// Quick, small and cold.
+@include letters("shiver", 0ms, calc(var(--letter-chance) * 40ms)) {
+    0% { @include rest; }
+    @each $at, $size in (10%: 1, 20%: -1, 30%: 1, 40%: -1, 50%: 0.9, 60%: -0.8, 70%: 0.6, 80%: -0.4, 90%: 0.2) {
+        #{$at} { @include pose($x: calc(var(--letter-side) * #{$size * 0.035em}), $turn: calc(var(--letter-side) * #{$size * 2.4deg}), $glow: 0.4); }
+    }
+    100% { @include rest; }
+}
+
+// They soften, run down and draw back up.
+@include letters("melt", 260ms, calc(var(--letter-chance) * 110ms), 50% 12%) {
+    0% { @include rest; animation-timing-function: $glide; }
+    48% { @include pose($y: 0.07em, $skew: calc(var(--letter-side) * 5deg), $sx: 0.93, $sy: 1.46, $alpha: 0.82, $glow: 0.8); animation-timing-function: $glide; }
+    66% { @include pose($y: 0.09em, $skew: calc(var(--letter-side) * 3deg), $sx: 0.97, $sy: 1.3, $alpha: 0.86, $glow: 0.6); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// Weightless for a moment.
+@include letters("float", 320ms, calc(var(--letter-chance) * 90ms)) {
+    0% { @include rest; animation-timing-function: $glide; }
+    46% { @include pose($x: calc(var(--burst-x) * 0.12), $y: calc(-0.2em + var(--burst-y) * 0.14), $turn: calc(var(--burst-spin) * 0.07), $sx: 1.03, $glow: 0.7); animation-timing-function: $glide; }
+    72% { @include pose($x: calc(var(--burst-x) * 0.05), $y: calc(-0.1em + var(--burst-y) * 0.1), $turn: calc(var(--burst-spin) * -0.03), $glow: 0.4); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// The whole word beats twice.
+@include letters("heartbeat") {
+    0% { @include rest; animation-timing-function: ease-out; }
+    16% { @include pose($x: calc(var(--letter-step) * 0.055em), $sx: 1.13, $glow: 1); animation-timing-function: ease-in-out; }
+    34% { @include pose($x: calc(var(--letter-step) * -0.008em), $sx: 0.98, $glow: 0.3); animation-timing-function: ease-out; }
+    50% { @include pose($x: calc(var(--letter-step) * 0.075em), $sx: 1.18, $glow: 1); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// They topple like dominoes and stand up again.
+@include letters("tumble", 200ms, calc(var(--letter-along) * 190ms), 85% 88%) {
+    0% { @include rest; animation-timing-function: $drop; }
+    34% { @include pose($turn: 68deg, $alpha: 0.86); animation-timing-function: ease-out; }
+    44% { @include pose($turn: 60deg, $alpha: 0.86); animation-timing-function: ease-in; }
+    54% { @include pose($turn: 66deg, $alpha: 0.86); animation-timing-function: $spring; }
+    100% { @include rest; }
+}
+
+// They drift off like ash, almost gone, and return.
+@include letters("dissolve", 320ms, calc(var(--letter-along) * 150ms)) {
+    0% { @include rest; animation-timing-function: $glide; }
+    50% { @include pose($x: calc(0.12em + var(--burst-x) * 0.3), $y: calc(-0.16em + var(--burst-y) * 0.28), $turn: calc(var(--burst-spin) * 0.14), $sx: 0.84, $alpha: 0.12, $glow: 0.6); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// A bulb with a loose contact.
+@include letters("flicker", 0ms, calc(var(--letter-chance) * 70ms)) {
+    0% { @include rest; animation-timing-function: steps(1); }
+    @each $at, $alpha, $glow in ((9%, 0.25, 0.1), (17%, 1, 1), (26%, 0.4, 0.2), (31%, 1, 1), (48%, 0.2, 0.1), (56%, 1, 1), (72%, 0.6, 0.4), (78%, 1, 0.9)) {
+        #{$at} { @include pose($alpha: $alpha, $glow: $glow); animation-timing-function: steps(1); }
+    }
+    100% { @include rest; }
+}
+
+// Apart first, then close together.
+@include letters("gather", 160ms) {
+    0% { @include rest; animation-timing-function: ease-out; }
+    26% { @include pose($x: calc(var(--letter-step) * 0.2em), $alpha: 0.5); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+    66% { @include pose($x: calc(var(--letter-step) * -0.035em), $sx: 1.02, $glow: 1); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// The word comes apart in the middle and hangs there.
+@include letters("part", 160ms) {
+    0% { @include rest; animation-timing-function: $blast; }
+    34% { @include pose($x: calc(var(--letter-out) * 0.2em + var(--letter-step) * 0.05em), $y: calc(var(--letter-edge) * 0.07em), $turn: calc(var(--letter-out) * 8deg), $alpha: 0.78); animation-timing-function: linear; }
+    62% { @include pose($x: calc(var(--letter-out) * 0.24em + var(--letter-step) * 0.055em), $y: calc(var(--letter-edge) * 0.1em), $turn: calc(var(--letter-out) * 10deg), $alpha: 0.7); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// They hang from the line above and swing out.
+@include letters("swing", 300ms, calc(var(--letter-along) * 90ms), 50% 0%) {
+    0% { @include rest; animation-timing-function: ease-out; }
+    20% { @include pose($turn: 17deg, $glow: 0.5); animation-timing-function: ease-in-out; }
+    42% { @include pose($turn: -12deg, $glow: 0.6); animation-timing-function: ease-in-out; }
+    63% { @include pose($turn: 7deg, $glow: 0.4); animation-timing-function: ease-in-out; }
+    82% { @include pose($turn: -3deg, $glow: 0.2); animation-timing-function: ease-in-out; }
+    100% { @include rest; }
+}
+
+// A wave runs through the word.
+@include letters("wave", 120ms, calc(var(--letter-along) * 260ms)) {
+    0% { @include rest; animation-timing-function: ease-in-out; }
+    32% { @include pose($y: -0.2em, $turn: -4deg, $glow: 0.8); animation-timing-function: ease-in-out; }
+    66% { @include pose($y: 0.09em, $turn: 3deg, $glow: 0.3); animation-timing-function: ease-in-out; }
+    100% { @include rest; }
+}
+
+// Longer and longer, then back.
+@include letters("stretch", 260ms) {
+    0% { @include rest; animation-timing-function: $glide; }
+    56% { @include pose($x: calc(var(--letter-step) * 0.13em), $sx: 1.1, $sy: 0.97, $glow: 0.7); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// Everything rattles at once.
+@include letters("shake") {
+    0% { @include rest; }
+    @each $at, $x, $y, $turn in ((8%, 0.07, -0.04, 1.6), (17%, -0.08, 0.03, -1.8), (26%, 0.07, 0.04, 1.4), (35%, -0.06, -0.04, -1.3), (45%, 0.05, 0.02, 1), (56%, -0.04, -0.02, -0.8), (68%, 0.03, 0.01, 0.5), (82%, -0.015, 0, -0.2)) {
+        #{$at} { @include pose($x: #{$x}em, $y: #{$y}em, $turn: #{$turn}deg, $glow: 0.8); }
+    }
+    100% { @include rest; }
+}
+
+// Under the surface and up again.
+@include letters("sink", 260ms, calc(var(--letter-edge) * 130ms)) {
+    0% { @include rest; animation-timing-function: ease-in; }
+    44% { @include pose($y: 0.36em, $turn: calc(var(--letter-out) * -7deg), $sx: 0.92, $alpha: 0.24); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// They grow tall toward the light.
+@include letters("rise", 200ms, calc(var(--letter-edge) * 120ms), 50% 100%) {
+    0% { @include rest; animation-timing-function: $glide; }
+    42% { @include pose($y: -0.1em, $sx: 1, $sy: 1.24, $glow: 1); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// Tongues of fire, each at its own moment.
+@include letters("ignite", 120ms, calc(var(--letter-chance) * 150ms), 50% 100%) {
+    0% { @include rest; animation-timing-function: ease-out; }
+    18% { @include pose($skew: calc(var(--letter-side) * -5deg), $sx: 0.97, $sy: 1.32, $glow: 1); animation-timing-function: ease-in-out; }
+    36% { @include pose($skew: calc(var(--letter-side) * 4deg), $sx: 1.03, $sy: 1.04, $glow: 0.7); animation-timing-function: ease-in-out; }
+    56% { @include pose($skew: calc(var(--letter-side) * -3deg), $sx: 0.98, $sy: 1.22, $glow: 1); animation-timing-function: ease-in-out; }
+    100% { @include rest; }
+}
+
+// Each turns over like a card.
+@include letters("flip", 160ms, calc(var(--letter-along) * 220ms), 50% 50%) {
+    0% { @include rest; animation-timing-function: ease-in; }
+    26% { @include pose($y: -0.06em, $sx: 0.04, $sy: 1.08); animation-timing-function: ease-out; }
+    50% { @include pose($y: -0.09em, $sx: -1, $sy: 1.1, $glow: 1); animation-timing-function: ease-in; }
+    74% { @include pose($y: -0.04em, $sx: 0.04, $sy: 1.04); animation-timing-function: ease-out; }
+    100% { @include rest; }
+}
+
+// Torn out of place for a frame or two.
+@include letters("glitch", 0ms, 0ms) {
+    0% { @include rest; animation-timing-function: steps(1); }
+    @each $at, $x, $y, $skew, $alpha in ((8%, 0.14, 0.05, 14, 0.7), (16%, -0.1, 0, -10, 1), (24%, 0, 0, 0, 1), (38%, -0.16, -0.06, 18, 0.55), (45%, 0.12, 0.03, 0, 0.9), (52%, 0, 0, 0, 1), (70%, 0.09, -0.03, -12, 0.75), (76%, 0, 0, 0, 1)) {
+        #{$at} { @include pose($x: calc(var(--burst-x) * #{$x}), $y: calc(var(--burst-y) * #{$x} + #{$y}em), $skew: calc(var(--letter-side) * #{$skew}deg), $alpha: $alpha, $glow: 0.6); animation-timing-function: steps(1); }
+    }
+    100% { @include rest; }
+}
+
+// It opens from the middle, like a flower.
+@include letters("bloom", 260ms, calc(var(--letter-edge) * 150ms)) {
+    0% { @include rest; animation-timing-function: ease-in; }
+    12% { @include pose($sx: 0.82); animation-timing-function: $spring; }
+    48% { @include pose($x: calc(var(--letter-step) * 0.05em), $y: -0.05em, $turn: calc(var(--letter-out) * 9deg), $sx: 1.22, $glow: 1); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// They drop in from above, one by one, and bounce.
+@include letters("fall", 260ms, calc(var(--letter-chance) * 160ms), 50% 100%) {
+    0% { @include rest; animation-timing-function: ease-out; }
+    16% { @include pose($y: -0.5em, $turn: calc(var(--burst-spin) * 0.08), $alpha: 0.25); animation-timing-function: $drop; }
+    52% { @include pose($sx: 1.1, $sy: 0.84, $glow: 0.7); animation-timing-function: ease-out; }
+    70% { @include pose($y: -0.09em, $sx: 0.98, $sy: 1.04); animation-timing-function: ease-in; }
+    86% { @include pose($sx: 1.03, $sy: 0.96); animation-timing-function: ease-out; }
+    100% { @include rest; }
+}
+
+// In, and out.
+@include letters("breathe", 420ms) {
+    0% { @include rest; animation-timing-function: ease-in-out; }
+    50% { @include pose($x: calc(var(--letter-step) * 0.04em), $y: -0.03em, $sx: 1.08, $glow: 0.9); animation-timing-function: ease-in-out; }
+    100% { @include rest; }
+}
+
+// The ground gives way under them.
+@include letters("crumble", 280ms, calc(var(--letter-chance) * 130ms)) {
+    0% { @include rest; animation-timing-function: $drop; }
+    40% { @include pose($x: calc(var(--burst-x) * 0.1), $y: calc(0.13em + var(--letter-chance) * 0.2em), $turn: calc(var(--burst-spin) * 0.2), $alpha: 0.6); animation-timing-function: linear; }
+    62% { @include pose($x: calc(var(--burst-x) * 0.1), $y: calc(0.15em + var(--letter-chance) * 0.21em), $turn: calc(var(--burst-spin) * 0.21), $alpha: 0.55); animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1); }
+    100% { @include rest; }
+}
+
+// Leaning into the wind.
+@include letters("rush", 60ms, calc(var(--letter-along) * -60ms + 60ms), 50% 100%) {
+    0% { @include rest; animation-timing-function: ease-in; }
+    16% { @include pose($x: -0.07em, $skew: 9deg); animation-timing-function: $blast; }
+    46% { @include pose($x: 0.2em, $skew: -19deg, $sx: 1.05, $sy: 0.98, $glow: 0.9); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+// Round and round, until it settles.
+@include letters("sway", 340ms, calc(var(--letter-along) * 120ms)) {
+    0% { @include rest; animation-timing-function: ease-in-out; }
+    25% { @include pose($x: 0.09em, $y: -0.1em, $turn: 7deg, $glow: 0.5); animation-timing-function: ease-in-out; }
+    50% { @include pose($x: -0.06em, $y: -0.15em, $turn: -6deg, $glow: 0.7); animation-timing-function: ease-in-out; }
+    75% { @include pose($x: 0.03em, $y: -0.05em, $turn: 3deg, $glow: 0.3); animation-timing-function: ease-in-out; }
+    100% { @include rest; }
+}
+
+// Pressed small, as if by a weight.
+@include letters("shrink", 220ms) {
+    0% { @include rest; animation-timing-function: $glide; }
+    46% { @include pose($x: calc(var(--letter-step) * -0.09em), $y: 0.02em, $sx: 0.8, $sy: 0.76, $alpha: 0.72); animation-timing-function: linear; }
+    64% { @include pose($x: calc(var(--letter-step) * -0.085em), $y: 0.02em, $sx: 0.81, $sy: 0.77, $alpha: 0.72); animation-timing-function: $glide; }
+    100% { @include rest; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .line[aria-current="true"] [data-letter-motion][data-emphasis-burst="true"][data-emphasis-burst] :is(.letter, .shard),
+    [data-letter-motion][data-letter-motion] .effectWord[data-word-preview="true"] :is(.letter, .shard) { animation: none; }
+}

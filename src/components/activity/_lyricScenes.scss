@@ -1,0 +1,1154 @@
+// Small drawings that symbol motions play over a themed word, made of the two pseudo-elements and the theme's colours.
+//
+// To add one, write a `scene("name", ...)` block, add the name to `SymbolMotion` in utils/lyricThemes.ts and run
+// `yarn effects`, which measures it for the Lyri app. The exporter there knows gradients, polygons, borders, shadows and
+// transforms; it stops with an error on anything else (colour mixes, slashed radii, two-way tiling, mixed easings).
+
+@mixin scene($name, $x: 50%, $y: 42%, $scale: 1.42) {
+    [data-symbol-motion="#{$name}"] .emphasisSymbols {
+        inset-inline-start: $x;
+        inset-block-start: $y;
+        scale: $scale;
+        @content;
+    }
+}
+@mixin box($width, $height: $width) { width: $width; height: $height; }
+@mixin shape($width, $height, $points) { @include box($width, $height); clip-path: polygon(#{$points}); }
+
+$heart: "50% 100%, 12% 62%, 2% 42%, 0% 26%, 8% 10%, 22% 2%, 36% 4%, 46% 13%, 50% 22%, 54% 13%, 64% 4%, 78% 2%, 92% 10%, 100% 26%, 98% 42%, 88% 62%";
+$sparkle: "50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%";
+$star: "50% 0%, 61% 36%, 98% 36%, 68% 58%, 79% 94%, 50% 72%, 21% 94%, 32% 58%, 2% 36%, 39% 36%";
+$teardrop: "50% 0%, 66% 28%, 86% 54%, 90% 74%, 76% 92%, 50% 100%, 24% 92%, 10% 74%, 14% 54%, 34% 28%";
+$leaf: "50% 0%, 78% 18%, 94% 46%, 84% 74%, 54% 92%, 50% 100%, 46% 92%, 16% 74%, 6% 46%, 22% 18%";
+$fill: linear-gradient(150deg, var(--meaning-start), var(--meaning-midpoint) 48%, var(--meaning-end));
+$drops: cubic-bezier(0.5, 0.1, 0.7, 0.7);
+
+// A heart that beats twice; a smaller one slips away.
+@include scene("heart") {
+    &::before { @include shape(1.02em, 0.94em, $heart); background: $fill; animation-name: lyric-scene-heart; animation-timing-function: ease-in-out; }
+    &::after { @include shape(0.44em, 0.4em, $heart); background: var(--meaning-start); animation-name: lyric-scene-heart-away; }
+}
+@keyframes lyric-scene-heart {
+    0% { opacity: 0; transform: translate(-50%, -112%) scale(0.3); }
+    20% { opacity: 0.96; transform: translate(-50%, -118%) scale(1.14); }
+    36% { opacity: 0.9; transform: translate(-50%, -118%) scale(0.92); }
+    52% { opacity: 0.96; transform: translate(-50%, -120%) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -132%) scale(0.86); }
+}
+@keyframes lyric-scene-heart-away {
+    0%, 18% { opacity: 0; transform: translate(-20%, -240%) scale(0.3); }
+    45% { opacity: 0.92; transform: translate(110%, -370%) rotate(14deg) scale(1); }
+    100% { opacity: 0; transform: translate(70%, -640%) rotate(-12deg) scale(0.7); }
+}
+
+// Lips press against the word and leave a small heart.
+@include scene("kiss") {
+    &::before {
+        @include shape(1.5em, 0.78em, "0% 46%, 20% 20%, 37% 4%, 50% 17%, 63% 4%, 80% 20%, 100% 46%, 79% 82%, 50% 100%, 21% 82%");
+        background: linear-gradient(180deg, var(--meaning-start), var(--meaning-end) 45%, #0005 47% 51%, var(--meaning-end) 53%, var(--meaning-midpoint));
+        animation-name: lyric-scene-kiss;
+    }
+    &::after { @include shape(0.4em, 0.37em, $heart); background: var(--meaning-start); animation-name: lyric-scene-puff; }
+}
+@keyframes lyric-scene-kiss {
+    0% { opacity: 0; transform: translate(-50%, -96%) rotate(-14deg) scale(1.75); }
+    30% { opacity: 0.95; transform: translate(-50%, -92%) rotate(-10deg) scale(0.9); }
+    44% { opacity: 0.95; transform: translate(-50%, -92%) rotate(-10deg) scale(1.02); }
+    70% { opacity: 0.8; transform: translate(-50%, -92%) rotate(-10deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -100%) rotate(-10deg) scale(0.97); }
+}
+@keyframes lyric-scene-puff {
+    0%, 30% { opacity: 0; transform: translate(60%, -190%) scale(0.2); }
+    55% { opacity: 0.95; transform: translate(170%, -330%) rotate(12deg) scale(1); }
+    100% { opacity: 0; transform: translate(200%, -520%) rotate(-8deg) scale(0.8); }
+}
+
+// The moon comes up in an arc and its stars come out.
+@include scene("moonrise") {
+    &::before {
+        @include box(0.92em);
+        border-radius: 50%;
+        background: radial-gradient(circle at 72% 34%, transparent 46%, var(--meaning-start) 49%, var(--meaning-end) 96%);
+        animation-name: lyric-scene-moon;
+    }
+    &::after {
+        @include box(2.3em, 0.95em);
+        background: radial-gradient(circle at 9% 62%, var(--meaning-start) 0 2.6%, transparent 4%),
+            radial-gradient(circle at 26% 18%, var(--meaning-start) 0 1.8%, transparent 3%),
+            radial-gradient(circle at 77% 14%, var(--meaning-start) 0 2.8%, transparent 4.2%),
+            radial-gradient(circle at 92% 58%, var(--meaning-start) 0 1.9%, transparent 3.2%);
+        animation-name: lyric-scene-twinkle;
+    }
+}
+@keyframes lyric-scene-moon {
+    0% { opacity: 0; transform: translate(-150%, -28%) rotate(-38deg) scale(0.7); }
+    32% { opacity: 0.94; }
+    62% { opacity: 0.94; transform: translate(-50%, -122%) rotate(-6deg) scale(1); }
+    100% { opacity: 0; transform: translate(-22%, -130%) rotate(6deg) scale(1); }
+}
+@keyframes lyric-scene-twinkle {
+    0%, 20% { opacity: 0; transform: translate(-50%, -108%) scale(0.86); }
+    42% { opacity: 0.95; }
+    56% { opacity: 0.45; }
+    72% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(-50%, -120%) scale(1.05); }
+}
+
+// Two petals let go and rock their way down.
+@include scene("petalFall") {
+    &::before, &::after { border-radius: 90% 8% 90% 8%; background: $fill; animation-timing-function: ease-in-out; }
+    &::before { @include box(0.56em, 0.4em); --fall-x: -1; animation-name: lyric-scene-petal; }
+    &::after { @include box(0.44em, 0.32em); --fall-x: 1; animation-name: lyric-scene-petal; }
+}
+@keyframes lyric-scene-petal {
+    0% { opacity: 0; transform: translate(calc(-50% + var(--fall-x) * 0.3em), -1.7em) rotate(0deg); }
+    22% { opacity: 0.95; transform: translate(calc(-50% + var(--fall-x) * 0.85em), -1.35em) rotate(48deg); }
+    48% { opacity: 0.95; transform: translate(calc(-50% + var(--fall-x) * 0.4em), -0.8em) rotate(-24deg); }
+    74% { opacity: 0.85; transform: translate(calc(-50% + var(--fall-x) * 1.15em), -0.2em) rotate(62deg); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--fall-x) * 0.8em), 0.55em) rotate(10deg); }
+}
+
+// A shower passes over and rings spread where it lands.
+@include scene("downpour") {
+    &::before {
+        @include box(2.1em, 1.5em);
+        background: linear-gradient(180deg, transparent 20%, var(--meaning-start) 96%, transparent) 4% 10% / 0.07em 0.62em no-repeat,
+            linear-gradient(180deg, transparent 20%, var(--meaning-end) 96%, transparent) 22% 78% / 0.07em 0.7em no-repeat,
+            linear-gradient(180deg, transparent 20%, var(--meaning-start) 96%, transparent) 41% 24% / 0.07em 0.66em no-repeat,
+            linear-gradient(180deg, transparent 20%, var(--meaning-start) 96%, transparent) 60% 94% / 0.07em 0.58em no-repeat,
+            linear-gradient(180deg, transparent 20%, var(--meaning-end) 96%, transparent) 78% 6% / 0.07em 0.74em no-repeat,
+            linear-gradient(180deg, transparent 20%, var(--meaning-start) 96%, transparent) 97% 66% / 0.07em 0.6em no-repeat;
+        animation-name: lyric-scene-downpour;
+        animation-timing-function: linear;
+    }
+    &::after { @include box(1.9em, 0.42em); border: 1px solid var(--meaning-end); border-radius: 50%; animation-name: lyric-scene-puddle; }
+}
+@keyframes lyric-scene-downpour {
+    0% { opacity: 0; transform: translate(-44%, -150%) skewX(-10deg); }
+    18% { opacity: 0.95; }
+    76% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(-56%, -12%) skewX(-10deg); }
+}
+@keyframes lyric-scene-puddle {
+    0%, 34% { opacity: 0; transform: translate(-50%, 45%) scale(0.12); }
+    52% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(-50%, 45%) scale(1.15); }
+}
+
+// Flakes drift down past a larger one.
+@include scene("snowfall") {
+    &::before {
+        @include box(2.3em, 1.5em);
+        background: radial-gradient(circle at 8% 20%, var(--meaning-start) 0 2.4%, transparent 3.6%),
+            radial-gradient(circle at 24% 66%, var(--meaning-start) 0 1.7%, transparent 2.8%),
+            radial-gradient(circle at 43% 10%, var(--meaning-end) 0 2.1%, transparent 3.2%),
+            radial-gradient(circle at 63% 78%, var(--meaning-start) 0 2.3%, transparent 3.4%),
+            radial-gradient(circle at 80% 32%, var(--meaning-start) 0 1.8%, transparent 2.9%),
+            radial-gradient(circle at 95% 70%, var(--meaning-end) 0 2.2%, transparent 3.3%);
+        animation-name: lyric-scene-snow;
+        animation-timing-function: linear;
+    }
+    &::after { font-size: 0.78em; animation-name: lyric-scene-flake; animation-timing-function: ease-in-out; }
+}
+@keyframes lyric-scene-snow {
+    0% { opacity: 0; transform: translate(-54%, -128%); }
+    22% { opacity: 0.95; }
+    50% { transform: translate(-46%, -86%); }
+    78% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(-54%, -30%); }
+}
+@keyframes lyric-scene-flake {
+    0% { opacity: 0; transform: translate(-90%, -190%) rotate(0deg) scale(0.7); }
+    30% { opacity: 0.95; }
+    60% { opacity: 0.95; transform: translate(10%, -130%) rotate(110deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -60%) rotate(190deg) scale(0.9); }
+}
+
+// A clock face; its hand runs round.
+@include scene("clock") {
+    &::before {
+        @include box(1.04em);
+        box-sizing: border-box;
+        border: 1px solid var(--meaning-start);
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--meaning-start) 0 6%, transparent 8%),
+            linear-gradient(var(--meaning-start), var(--meaning-start)) 50% 8% / 0.045em 0.12em no-repeat,
+            linear-gradient(var(--meaning-start), var(--meaning-start)) 50% 92% / 0.045em 0.12em no-repeat,
+            linear-gradient(var(--meaning-start), var(--meaning-start)) 8% 50% / 0.12em 0.045em no-repeat,
+            linear-gradient(var(--meaning-start), var(--meaning-start)) 92% 50% / 0.12em 0.045em no-repeat;
+        box-shadow: 0 0 0.4em var(--meaning-end);
+        animation-name: lyric-scene-face;
+    }
+    &::after {
+        @include box(0.06em, 0.4em);
+        border-radius: 0.03em;
+        background: var(--meaning-end);
+        transform-origin: 50% 100%;
+        animation-name: lyric-scene-hand;
+        animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+    }
+}
+@keyframes lyric-scene-face {
+    0% { opacity: 0; transform: translate(-50%, -112%) scale(0.5); }
+    26% { opacity: 0.95; transform: translate(-50%, -122%) scale(1); }
+    74% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(-50%, -128%) scale(0.92); }
+}
+@keyframes lyric-scene-hand {
+    0% { opacity: 0; transform: translate(-50%, -0.99em) rotate(-40deg); }
+    24% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -1.03em) rotate(400deg); }
+}
+
+// A coin tossed up, turning over.
+@include scene("coin") {
+    &::before {
+        @include box(0.82em);
+        box-sizing: border-box;
+        border: 1px solid var(--meaning-start);
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--meaning-end) 0 42%, var(--meaning-start) 45% 50%, var(--meaning-end) 53%);
+        box-shadow: 0 0 0.35em var(--meaning-end);
+        animation-name: lyric-scene-coin;
+        animation-timing-function: linear;
+    }
+    &::after { @include shape(0.5em, 0.5em, $sparkle); background: var(--meaning-start); animation-name: lyric-scene-glint; }
+}
+@keyframes lyric-scene-coin {
+    0% { opacity: 0; transform: translate(-50%, -20%) scaleX(1); }
+    12% { opacity: 1; transform: translate(-50%, -96%) scaleX(0.08); }
+    26% { opacity: 1; transform: translate(-50%, -152%) scaleX(1); }
+    40% { opacity: 1; transform: translate(-50%, -176%) scaleX(0.08); }
+    54% { opacity: 1; transform: translate(-50%, -170%) scaleX(1); }
+    68% { opacity: 1; transform: translate(-50%, -142%) scaleX(0.08); }
+    82% { opacity: 1; transform: translate(-50%, -100%) scaleX(1); }
+    100% { opacity: 0; transform: translate(-50%, -60%) scaleX(1); }
+}
+@keyframes lyric-scene-glint {
+    0%, 38% { opacity: 0; transform: translate(30%, -330%) rotate(0deg) scale(0.2); }
+    60% { opacity: 1; transform: translate(30%, -330%) rotate(40deg) scale(1); }
+    100% { opacity: 0; transform: translate(30%, -330%) rotate(80deg) scale(0.3); }
+}
+
+// Two dice roll in and stop.
+@include scene("diceRoll") {
+    &::before, &::after { box-sizing: border-box; border: 1px solid var(--meaning-end); border-radius: 0.14em; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+    &::before {
+        @include box(0.72em);
+        background: radial-gradient(circle at 25% 25%, #1f192a 0 8%, transparent 10%), radial-gradient(circle at 75% 25%, #1f192a 0 8%, transparent 10%),
+            radial-gradient(circle at 50% 50%, #1f192a 0 9%, transparent 11%), radial-gradient(circle at 25% 75%, #1f192a 0 8%, transparent 10%),
+            radial-gradient(circle at 75% 75%, #1f192a 0 8%, transparent 10%), linear-gradient(140deg, var(--meaning-start), var(--meaning-midpoint));
+        animation-name: lyric-scene-die;
+    }
+    &::after {
+        @include box(0.6em);
+        background: radial-gradient(circle at 28% 28%, #1f192a 0 9%, transparent 11%), radial-gradient(circle at 72% 72%, #1f192a 0 9%, transparent 11%),
+            linear-gradient(140deg, var(--meaning-midpoint), var(--meaning-end));
+        animation-name: lyric-scene-die-second;
+    }
+}
+@keyframes lyric-scene-die {
+    0% { opacity: 0; transform: translate(-1.9em, -1.5em) rotate(-420deg); }
+    30% { opacity: 1; }
+    62% { opacity: 1; transform: translate(-0.75em, -1.12em) rotate(-12deg); }
+    100% { opacity: 0; transform: translate(-0.72em, -1.12em) rotate(-12deg); }
+}
+@keyframes lyric-scene-die-second {
+    0% { opacity: 0; transform: translate(-1.4em, -1.9em) rotate(-560deg); }
+    30% { opacity: 1; }
+    66% { opacity: 1; transform: translate(0.2em, -1.02em) rotate(18deg); }
+    100% { opacity: 0; transform: translate(0.24em, -1.02em) rotate(18deg); }
+}
+
+// Blue, red, blue, red.
+@include scene("siren", 50%, 40%) {
+    &::before, &::after { @include box(1.5em, 1.2em); }
+    &::before { background: radial-gradient(circle at 50% 50%, var(--meaning-start) 0 9%, transparent 62%); animation-name: lyric-scene-siren; }
+    &::after { background: radial-gradient(circle at 50% 50%, var(--meaning-end) 0 9%, transparent 62%); animation-name: lyric-scene-siren-other; }
+}
+@keyframes lyric-scene-siren {
+    0% { opacity: 0; transform: translate(-96%, -70%) scale(0.5); }
+    12%, 58% { opacity: 0.95; transform: translate(-96%, -78%) scale(1.15); }
+    34%, 80% { opacity: 0.08; transform: translate(-96%, -78%) scale(0.7); }
+    100% { opacity: 0; transform: translate(-96%, -78%) scale(0.6); }
+}
+@keyframes lyric-scene-siren-other {
+    0%, 12% { opacity: 0.06; transform: translate(-4%, -78%) scale(0.6); }
+    34%, 80% { opacity: 0.95; transform: translate(-4%, -78%) scale(1.15); }
+    58% { opacity: 0.08; transform: translate(-4%, -78%) scale(0.7); }
+    100% { opacity: 0; transform: translate(-4%, -78%) scale(0.6); }
+}
+
+// A phone buzzes and rings go out.
+@include scene("phone") {
+    &::before {
+        @include box(0.62em, 1.08em);
+        box-sizing: border-box;
+        border: 1px solid var(--meaning-start);
+        border-radius: 0.13em;
+        background: linear-gradient(var(--meaning-start), var(--meaning-start)) 50% 94% / 0.2em 0.045em no-repeat,
+            linear-gradient(160deg, var(--meaning-midpoint), var(--meaning-end));
+        animation-name: lyric-scene-buzz;
+        animation-timing-function: linear;
+    }
+    &::after { @include box(1.7em); box-sizing: border-box; border: 1px solid var(--meaning-end); border-radius: 50%; animation-name: lyric-scene-ring; }
+}
+@keyframes lyric-scene-buzz {
+    0% { opacity: 0; transform: translate(-50%, -100%) rotate(0deg) scale(0.6); }
+    16% { opacity: 1; transform: translate(-50%, -112%) rotate(-13deg) scale(1); }
+    26% { transform: translate(-50%, -112%) rotate(12deg) scale(1); }
+    36% { transform: translate(-50%, -112%) rotate(-11deg) scale(1); }
+    46% { transform: translate(-50%, -112%) rotate(9deg) scale(1); }
+    56% { opacity: 0.95; transform: translate(-50%, -112%) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -120%) rotate(0deg) scale(0.94); }
+}
+@keyframes lyric-scene-ring {
+    0%, 8% { opacity: 0; transform: translate(-50%, -88%) scale(0.45); }
+    32% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(-50%, -88%) scale(1.35); }
+}
+
+// A bubble pops up and someone is typing.
+@include scene("chat") {
+    &::before {
+        @include shape(1.36em, 0.98em, "6% 0%, 94% 0%, 100% 8%, 100% 68%, 94% 76%, 38% 76%, 20% 100%, 22% 76%, 6% 76%, 0% 68%, 0% 8%");
+        background: linear-gradient(140deg, var(--meaning-midpoint), var(--meaning-end));
+        transform-origin: 20% 100%;
+        animation-name: lyric-scene-bubble;
+    }
+    &::after {
+        @include box(0.8em, 0.2em);
+        background: radial-gradient(circle at 14% 50%, var(--meaning-start) 0 9%, transparent 12%), radial-gradient(circle at 50% 50%, var(--meaning-start) 0 9%, transparent 12%),
+            radial-gradient(circle at 86% 50%, var(--meaning-start) 0 9%, transparent 12%);
+        animation-name: lyric-scene-typing;
+        animation-timing-function: ease-in-out;
+    }
+}
+@keyframes lyric-scene-bubble {
+    0% { opacity: 0; transform: translate(-50%, -112%) scale(0.2); }
+    26% { opacity: 0.97; transform: translate(-50%, -118%) scale(1.08); }
+    38% { transform: translate(-50%, -118%) scale(1); }
+    74% { opacity: 0.94; }
+    100% { opacity: 0; transform: translate(-50%, -126%) scale(0.95); }
+}
+@keyframes lyric-scene-typing {
+    0%, 18% { opacity: 0; transform: translate(-50%, -430%) scale(0.7); }
+    34% { opacity: 1; transform: translate(-50%, -440%) scale(1); }
+    50% { opacity: 0.5; transform: translate(-50%, -425%) scale(0.94); }
+    66% { opacity: 1; transform: translate(-50%, -450%) scale(1.04); }
+    100% { opacity: 0; transform: translate(-50%, -480%) scale(1); }
+}
+
+// An eye opens, looks and blinks.
+@include scene("blink") {
+    &::before {
+        @include shape(1.6em, 0.8em, "0% 50%, 14% 27%, 32% 10%, 50% 4%, 68% 10%, 86% 27%, 100% 50%, 86% 73%, 68% 90%, 50% 96%, 32% 90%, 14% 73%");
+        background: linear-gradient(180deg, var(--meaning-end), var(--meaning-start) 40%);
+        animation-name: lyric-scene-eye;
+    }
+    &::after {
+        @include box(0.5em);
+        border-radius: 50%;
+        background: radial-gradient(circle at 36% 32%, #ffffff 0 9%, transparent 12%), radial-gradient(circle, #1f192a 0 32%, var(--meaning-end) 36%);
+        animation-name: lyric-scene-pupil;
+    }
+}
+@keyframes lyric-scene-eye {
+    0% { opacity: 0; transform: translate(-50%, -140%) scaleY(0.06); }
+    24% { opacity: 0.96; transform: translate(-50%, -140%) scaleY(1); }
+    56% { opacity: 0.96; transform: translate(-50%, -140%) scaleY(1); }
+    65% { opacity: 0.96; transform: translate(-50%, -140%) scaleY(0.06); }
+    76% { opacity: 0.96; transform: translate(-50%, -140%) scaleY(1); }
+    100% { opacity: 0; transform: translate(-50%, -140%) scaleY(0.4); }
+}
+@keyframes lyric-scene-pupil {
+    0%, 14% { opacity: 0; transform: translate(-50%, -0.97em) scale(0.5, 0.05); }
+    30% { opacity: 1; transform: translate(-85%, -0.97em) scale(1); }
+    58% { opacity: 1; transform: translate(-15%, -0.97em) scale(1); }
+    70% { opacity: 0; transform: translate(-15%, -0.97em) scale(1, 0.05); }
+    82% { opacity: 1; transform: translate(-50%, -0.97em) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -0.97em) scale(1, 0.4); }
+}
+
+// A cut stone tilts and catches the light.
+@include scene("gem") {
+    &::before {
+        @include shape(1.14em, 0.96em, "22% 0%, 78% 0%, 100% 34%, 50% 100%, 0% 34%");
+        background: linear-gradient(180deg, transparent 32%, #ffffff66 33% 35%, transparent 36%), linear-gradient(115deg, var(--meaning-start) 30%, var(--meaning-end) 31% 52%, var(--meaning-midpoint) 53% 72%, var(--meaning-start) 73%);
+        animation-name: lyric-scene-gem;
+    }
+    &::after { @include shape(0.62em, 0.62em, $sparkle); background: #ffffff; animation-name: lyric-scene-gleam; }
+}
+@keyframes lyric-scene-gem {
+    0% { opacity: 0; transform: translate(-50%, -96%) rotate(-22deg) scale(0.4); }
+    30% { opacity: 0.97; transform: translate(-50%, -116%) rotate(8deg) scale(1.06); }
+    60% { opacity: 0.94; transform: translate(-50%, -118%) rotate(-5deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -128%) rotate(0deg) scale(0.92); }
+}
+@keyframes lyric-scene-gleam {
+    0%, 26% { opacity: 0; transform: translate(-120%, -230%) rotate(0deg) scale(0.1); }
+    46% { opacity: 1; transform: translate(-120%, -230%) rotate(45deg) scale(1); }
+    62% { opacity: 0.1; transform: translate(20%, -160%) rotate(60deg) scale(0.2); }
+    76% { opacity: 1; transform: translate(20%, -160%) rotate(90deg) scale(0.8); }
+    100% { opacity: 0; transform: translate(20%, -160%) rotate(120deg) scale(0.1); }
+}
+
+// A heart cracks down the middle and its halves lean away.
+@include scene("heartbreak") {
+    &::before, &::after { @include box(1.06em, 0.96em); background: $fill; animation-timing-function: ease-in-out; }
+    &::before {
+        clip-path: polygon(50% 100%, 12% 62%, 2% 42%, 0% 26%, 8% 10%, 22% 2%, 36% 4%, 46% 13%, 50% 22%, 42% 36%, 56% 50%, 44% 68%);
+        --lean: -1;
+        animation-name: lyric-scene-half;
+    }
+    &::after {
+        clip-path: polygon(50% 100%, 88% 62%, 98% 42%, 100% 26%, 92% 10%, 78% 2%, 64% 4%, 54% 13%, 50% 22%, 42% 36%, 56% 50%, 44% 68%);
+        --lean: 1;
+        animation: lyric-scene-half var(--meaning-burst-time) ease-in-out both;
+    }
+}
+@keyframes lyric-scene-half {
+    0% { opacity: 0; transform: translate(-50%, -112%) rotate(0deg) scale(0.6); }
+    22% { opacity: 0.96; transform: translate(-50%, -118%) rotate(0deg) scale(1.05); }
+    40% { opacity: 0.96; transform: translate(-50%, -118%) rotate(0deg) scale(1); }
+    62% { opacity: 0.9; transform: translate(calc(-50% + var(--lean) * 0.16em), -112%) rotate(calc(var(--lean) * 15deg)) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--lean) * 0.36em), -62%) rotate(calc(var(--lean) * 34deg)) scale(0.92); }
+}
+
+// Paper bits thrown up, fluttering down.
+@include scene("confetti") {
+    &::before, &::after { @include box(2.2em, 1.4em); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+    &::before {
+        background: linear-gradient(var(--meaning-start), var(--meaning-start)) 6% 30% / 0.165em 0.285em no-repeat, linear-gradient(var(--meaning-end), var(--meaning-end)) 27% 8% / 0.255em 0.15em no-repeat,
+            linear-gradient(var(--meaning-midpoint), var(--meaning-midpoint)) 48% 52% / 0.15em 0.255em no-repeat, linear-gradient(var(--meaning-start), var(--meaning-start)) 72% 14% / 0.24em 0.15em no-repeat,
+            linear-gradient(var(--meaning-end), var(--meaning-end)) 94% 44% / 0.165em 0.27em no-repeat;
+        --tilt: 1;
+        animation-name: lyric-scene-confetti;
+    }
+    &::after {
+        background: linear-gradient(var(--meaning-end), var(--meaning-end)) 14% 66% / 0.225em 0.135em no-repeat, linear-gradient(var(--meaning-start), var(--meaning-start)) 38% 26% / 0.135em 0.24em no-repeat,
+            linear-gradient(var(--meaning-end), var(--meaning-end)) 61% 74% / 0.135em 0.24em no-repeat, linear-gradient(var(--meaning-midpoint), var(--meaning-midpoint)) 84% 58% / 0.225em 0.15em no-repeat;
+        --tilt: -1;
+        animation-name: lyric-scene-confetti;
+    }
+}
+@keyframes lyric-scene-confetti {
+    0% { opacity: 0; transform: translate(-50%, -30%) rotate(0deg) scale(0.15); }
+    26% { opacity: 1; transform: translate(-50%, -94%) rotate(calc(var(--tilt) * 7deg)) scale(1); }
+    64% { opacity: 0.9; transform: translate(-50%, -72%) rotate(calc(var(--tilt) * -5deg)) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -14%) rotate(calc(var(--tilt) * 9deg)) scale(1.16); }
+}
+
+// A crown lands on the word and bounces.
+@include scene("crown", 50%, 34%) {
+    &::before {
+        @include shape(1.3em, 0.8em, "0% 100%, 3% 24%, 27% 58%, 50% 2%, 73% 58%, 97% 24%, 100% 100%");
+        background: linear-gradient(180deg, transparent 80%, #0003 81% 86%, transparent 87%), $fill;
+        transform-origin: 50% 100%;
+        animation-name: lyric-scene-crown;
+        animation-timing-function: ease-in-out;
+    }
+    &::after { @include shape(0.42em, 0.42em, $sparkle); background: var(--meaning-start); animation-name: lyric-scene-crown-glint; }
+}
+@keyframes lyric-scene-crown {
+    0% { opacity: 0; transform: translate(-50%, -240%) rotate(-16deg); }
+    30% { opacity: 1; transform: translate(-50%, -100%) scale(1.08, 0.82); }
+    44% { transform: translate(-50%, -124%) scale(0.97, 1.05); }
+    58% { opacity: 1; transform: translate(-50%, -100%) scale(1.02, 0.95); }
+    76% { opacity: 0.96; transform: translate(-50%, -102%); }
+    100% { opacity: 0; transform: translate(-50%, -116%); }
+}
+@keyframes lyric-scene-crown-glint {
+    0%, 44% { opacity: 0; transform: translate(-50%, -290%) scale(0.1); }
+    64% { opacity: 1; transform: translate(-50%, -290%) rotate(45deg) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -300%) rotate(90deg) scale(0.2); }
+}
+
+// A house, and somebody turns the light on.
+@include scene("house") {
+    &::before {
+        @include shape(1.16em, 1.08em, "50% 0%, 100% 42%, 88% 42%, 88% 100%, 12% 100%, 12% 42%, 0% 42%");
+        background: linear-gradient(170deg, var(--meaning-midpoint), var(--meaning-end));
+        transform-origin: 50% 100%;
+        animation-name: lyric-scene-house;
+    }
+    &::after {
+        @include box(0.3em, 0.42em);
+        border-radius: 0.15em 0.15em 0em 0em;
+        background: var(--meaning-start);
+        box-shadow: 0 0 0.5em 0.08em var(--meaning-start);
+        animation-name: lyric-scene-window;
+    }
+}
+@keyframes lyric-scene-house {
+    0% { opacity: 0; transform: translate(-50%, -84%) scale(0.9, 0.1); }
+    28% { opacity: 0.97; transform: translate(-50%, -94%) scale(1, 1.08); }
+    42% { transform: translate(-50%, -94%) scale(1); }
+    76% { opacity: 0.94; }
+    100% { opacity: 0; transform: translate(-50%, -100%) scale(0.97); }
+}
+@keyframes lyric-scene-window {
+    0%, 38% { opacity: 0; transform: translate(-50%, -92%) scale(1); }
+    50% { opacity: 1; }
+    57% { opacity: 0.4; }
+    66%, 78% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -106%) scale(0.97); }
+}
+
+// A key slides in and turns.
+@include scene("key") {
+    &::before {
+        @include box(1.5em, 0.6em);
+        background: radial-gradient(circle at 20% 50%, transparent 0 7.5%, var(--meaning-start) 9% 17%, transparent 18.5%),
+            linear-gradient(var(--meaning-midpoint), var(--meaning-midpoint)) 100% 50% / 0.98em 0.12em no-repeat,
+            linear-gradient(var(--meaning-end), var(--meaning-end)) 92% 82% / 0.11em 0.24em no-repeat, linear-gradient(var(--meaning-end), var(--meaning-end)) 76% 76% / 0.11em 0.19em no-repeat;
+        animation-name: lyric-scene-key;
+        animation-timing-function: ease-in-out;
+    }
+    &::after { font-size: 0.32em; animation-name: lyric-scene-click; }
+}
+@keyframes lyric-scene-key {
+    0% { opacity: 0; transform: translate(-125%, -170%) scaleY(1); }
+    30% { opacity: 1; transform: translate(-52%, -170%) scaleY(1); }
+    42% { opacity: 1; transform: translate(-46%, -170%) scaleY(1); }
+    56% { opacity: 1; transform: translate(-46%, -170%) scaleY(-0.25); }
+    70% { opacity: 1; transform: translate(-46%, -170%) scaleY(-1); }
+    100% { opacity: 0; transform: translate(-46%, -186%) scaleY(-1); }
+}
+@keyframes lyric-scene-click {
+    0%, 52% { opacity: 0; transform: translate(60%, -200%) scale(0.3); }
+    70% { opacity: 1; transform: translate(60%, -230%) scale(1.3); }
+    100% { opacity: 0; transform: translate(60%, -290%) scale(0.9); }
+}
+
+// A pair of wings opens over the word and beats.
+@include scene("wings", 50%, 40%) {
+    &::before, &::after { @include box(1.15em, 0.92em); background: linear-gradient(200deg, var(--meaning-start), var(--meaning-end)); animation: lyric-scene-wing var(--meaning-burst-time) ease-in-out both; }
+    &::before { clip-path: polygon(100% 84%, 78% 24%, 42% 0%, 0% 6%, 14% 27%, 5% 38%, 25% 53%, 20% 66%, 52% 80%); transform-origin: 100% 84%; --wing: -1; --wing-x: -100%; }
+    &::after { clip-path: polygon(0% 84%, 22% 24%, 58% 0%, 100% 6%, 86% 27%, 95% 38%, 75% 53%, 80% 66%, 48% 80%); transform-origin: 0% 84%; --wing: 1; --wing-x: 0%; }
+}
+@keyframes lyric-scene-wing {
+    0% { opacity: 0; transform: translate(var(--wing-x), -84%) rotate(calc(var(--wing) * -48deg)) scale(0.3); }
+    26% { opacity: 0.95; transform: translate(var(--wing-x), -92%) rotate(calc(var(--wing) * 8deg)) scale(1); }
+    44% { opacity: 0.95; transform: translate(var(--wing-x), -100%) rotate(calc(var(--wing) * -24deg)) scale(0.98); }
+    62% { opacity: 0.92; transform: translate(var(--wing-x), -112%) rotate(calc(var(--wing) * 10deg)) scale(1.02); }
+    100% { opacity: 0; transform: translate(var(--wing-x), -164%) rotate(calc(var(--wing) * -18deg)) scale(0.9); }
+}
+
+// An arrow flies in and hits; the target rings.
+@include scene("bullseye") {
+    &::before {
+        @include box(1.02em);
+        border-radius: 50%;
+        background: radial-gradient(circle closest-side, var(--meaning-end) 0 24%, var(--meaning-start) 26% 48%, var(--meaning-end) 50% 72%, var(--meaning-start) 74% 98%, transparent 100%);
+        animation-name: lyric-scene-target;
+    }
+    &::after {
+        @include shape(1.2em, 0.34em, "0% 20%, 14% 40%, 70% 42%, 70% 14%, 100% 50%, 70% 86%, 70% 58%, 14% 60%, 0% 80%, 7% 50%");
+        background: linear-gradient(90deg, var(--meaning-start), #ffffff);
+        transform-origin: 100% 50%;
+        animation-name: lyric-scene-shot;
+        animation-timing-function: ease-in-out;
+    }
+}
+@keyframes lyric-scene-target {
+    0% { opacity: 0; transform: translate(-50%, -118%) scale(0.4); }
+    26% { opacity: 0.95; transform: translate(-50%, -120%) scale(1); }
+    42% { transform: translate(-50%, -120%) scale(1); }
+    50% { transform: translate(-46%, -122%) scale(1.14); }
+    64% { opacity: 0.92; transform: translate(-50%, -120%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -124%) scale(0.95); }
+}
+@keyframes lyric-scene-shot {
+    0%, 16% { opacity: 0; transform: translate(-2.9em, -0.2em) rotate(-24deg); }
+    30% { opacity: 1; }
+    42% { opacity: 1; transform: translate(-1.18em, -0.89em) rotate(-24deg); }
+    50% { transform: translate(-1.14em, -0.91em) rotate(-17deg); }
+    58% { transform: translate(-1.14em, -0.91em) rotate(-29deg); }
+    68% { opacity: 1; transform: translate(-1.14em, -0.91em) rotate(-24deg); }
+    100% { opacity: 0; transform: translate(-1.14em, -0.95em) rotate(-24deg); }
+}
+
+// The tide comes in under the word and draws back.
+@include scene("tide", 50%, 74%) {
+    &::before, &::after { animation-timing-function: ease-in-out; }
+    &::before {
+        @include shape(2.5em, 0.62em, "0% 60%, 9% 34%, 20% 20%, 31% 30%, 41% 52%, 52% 58%, 63% 36%, 74% 18%, 85% 28%, 94% 50%, 100% 58%, 100% 100%, 0% 100%");
+        background: linear-gradient(180deg, var(--meaning-start), var(--meaning-end) 62%, transparent);
+        animation-name: lyric-scene-tide;
+        --set: 1;
+    }
+    &::after {
+        @include shape(2.2em, 0.5em, "0% 40%, 11% 20%, 23% 34%, 35% 58%, 47% 44%, 58% 20%, 70% 30%, 82% 56%, 92% 46%, 100% 30%, 100% 100%, 0% 100%");
+        background: linear-gradient(180deg, var(--meaning-midpoint), transparent 86%);
+        animation-name: lyric-scene-tide;
+        --set: -1;
+    }
+}
+@keyframes lyric-scene-tide {
+    0% { opacity: 0; transform: translate(calc(-50% - var(--set) * 0.8em), 30%) scaleY(0.4); }
+    34% { opacity: 0.85; transform: translate(calc(-50% - var(--set) * 0.1em), -44%) scaleY(1.15); }
+    64% { opacity: 0.72; transform: translate(calc(-50% + var(--set) * 0.22em), -30%) scaleY(0.95); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--set) * 0.7em), 36%) scaleY(0.4); }
+}
+
+// Two blades cross with a spark.
+@include scene("clash") {
+    &::before, &::after {
+        @include shape(0.42em, 1.5em, "50% 0%, 63% 9%, 61% 71%, 90% 74%, 90% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 10% 80%, 10% 74%, 39% 71%, 37% 9%");
+        transform-origin: 50% 80%;
+        animation: lyric-scene-blade var(--meaning-burst-time) ease-out both;
+    }
+    &::before { background: linear-gradient(90deg, var(--meaning-start) 48%, var(--meaning-end) 52%); --blade: 1; }
+    &::after { background: linear-gradient(90deg, var(--meaning-end) 48%, var(--meaning-start) 52%); --blade: -1; }
+}
+@keyframes lyric-scene-blade {
+    0% { opacity: 0; transform: translate(calc(-50% - var(--blade) * 1.4em), -96%) rotate(calc(var(--blade) * -40deg)); }
+    30% { opacity: 1; transform: translate(calc(-50% - var(--blade) * 0.34em), -100%) rotate(calc(var(--blade) * 42deg)); }
+    40% { opacity: 1; transform: translate(calc(-50% - var(--blade) * 0.44em), -100%) rotate(calc(var(--blade) * 34deg)); }
+    52% { opacity: 1; transform: translate(calc(-50% - var(--blade) * 0.36em), -100%) rotate(calc(var(--blade) * 40deg)); }
+    100% { opacity: 0; transform: translate(calc(-50% - var(--blade) * 0.4em), -104%) rotate(calc(var(--blade) * 38deg)); }
+}
+
+// Smoke rolls up and thins out.
+@include scene("puff") {
+    &::before, &::after { @include box(1.1em); border-radius: 50%; animation-name: lyric-scene-puff-up; animation-timing-function: ease-out; }
+    &::before { background: radial-gradient(circle closest-side, var(--meaning-start), transparent); --puff: -1; }
+    &::after { background: radial-gradient(circle closest-side, var(--meaning-end), transparent); --puff: 1; }
+}
+@keyframes lyric-scene-puff-up {
+    0% { opacity: 0; transform: translate(-50%, -10%) scale(0.25); }
+    28% { opacity: 0.8; transform: translate(calc(-50% + var(--puff) * 0.26em), -68%) scale(0.8); }
+    60% { opacity: 0.52; transform: translate(calc(-50% + var(--puff) * 0.12em), -122%) scale(1.25); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--puff) * 0.62em), -176%) scale(1.8); }
+}
+
+// A tear swells, runs down and lands.
+@include scene("tear", 50%, 48%) {
+    &::before {
+        @include shape(0.6em, 0.88em, $teardrop);
+        background: radial-gradient(circle at 38% 66%, #ffffff 0 7%, transparent 11%), linear-gradient(180deg, var(--meaning-start), var(--meaning-end));
+        transform-origin: 50% 0%;
+        animation-name: lyric-scene-tear;
+        animation-timing-function: $drops;
+    }
+    &::after { @include box(1.3em, 0.34em); box-sizing: border-box; border: 1px solid var(--meaning-start); border-radius: 50%; animation-name: lyric-scene-splash; }
+}
+@keyframes lyric-scene-tear {
+    0% { opacity: 0; transform: translate(-50%, -1.5em) scale(0.2); }
+    32% { opacity: 0.97; transform: translate(-50%, -1.42em) scale(1); }
+    66% { opacity: 0.95; transform: translate(-50%, 0.12em) scale(0.86, 1.18); }
+    74%, 100% { opacity: 0; transform: translate(-50%, 0.5em) scale(1.2, 0.3); }
+}
+@keyframes lyric-scene-splash {
+    0%, 62% { opacity: 0; transform: translate(-50%, 1.75em) scale(0.1); }
+    76% { opacity: 0.9; }
+    100% { opacity: 0; transform: translate(-50%, 1.75em) scale(1.2); }
+}
+
+// Glasses meet; something sparkles.
+@include scene("toast") {
+    &::before, &::after {
+        @include shape(0.68em, 1.1em, "6% 0%, 94% 0%, 86% 34%, 58% 52%, 56% 90%, 84% 100%, 16% 100%, 44% 90%, 42% 52%, 14% 34%");
+        background: linear-gradient(180deg, transparent 13%, var(--meaning-end) 15% 46%, var(--meaning-start) 47%), linear-gradient(#ffffff44, #ffffff44);
+        transform-origin: 50% 100%;
+        animation: lyric-scene-glass var(--meaning-burst-time) ease-in-out both;
+    }
+    &::before { --glass: -1; }
+    &::after { --glass: 1; }
+}
+@keyframes lyric-scene-glass {
+    0% { opacity: 0; transform: translate(calc(-50% + var(--glass) * 1.15em), -84%) rotate(calc(var(--glass) * 14deg)); }
+    34% { opacity: 0.97; transform: translate(calc(-50% + var(--glass) * 0.44em), -110%) rotate(calc(var(--glass) * -15deg)); }
+    46% { opacity: 0.97; transform: translate(calc(-50% + var(--glass) * 0.54em), -112%) rotate(calc(var(--glass) * -4deg)); }
+    72% { opacity: 0.9; transform: translate(calc(-50% + var(--glass) * 0.58em), -114%) rotate(calc(var(--glass) * -6deg)); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--glass) * 0.7em), -104%) rotate(calc(var(--glass) * 4deg)); }
+}
+
+// The road runs under you.
+@include scene("roadRush", 50%, 44%) {
+    &::before {
+        @include shape(2.1em, 0.96em, "44% 0%, 56% 0%, 100% 100%, 0% 100%");
+        background: linear-gradient(180deg, transparent, var(--meaning-end));
+        animation-name: lyric-scene-road;
+    }
+    &::after {
+        @include shape(0.3em, 0.96em, "46% 0%, 54% 0%, 62% 24%, 38% 24%, 35% 36%, 65% 36%, 74% 62%, 26% 62%, 21% 76%, 79% 76%, 100% 100%, 0% 100%");
+        background: var(--meaning-start);
+        transform-origin: 50% 0%;
+        animation-name: lyric-scene-lane;
+        animation-timing-function: linear;
+    }
+}
+@keyframes lyric-scene-road {
+    0% { opacity: 0; transform: translate(-50%, -72%) scaleY(0.5); }
+    28% { opacity: 0.85; transform: translate(-50%, -80%); }
+    74% { opacity: 0.75; }
+    100% { opacity: 0; transform: translate(-50%, -78%); }
+}
+@keyframes lyric-scene-lane {
+    0% { opacity: 0; transform: translate(-50%, -80%) scale(0.55); }
+    22% { opacity: 0.95; }
+    46% { opacity: 0.95; transform: translate(-50%, -80%) scale(1); }
+    47% { opacity: 0.95; transform: translate(-50%, -80%) scale(0.62); }
+    84% { opacity: 0.9; transform: translate(-50%, -80%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(1.1); }
+}
+
+// A folded letter takes off.
+@include scene("paperPlane") {
+    &::before {
+        @include shape(1.05em, 0.86em, "0% 46%, 100% 0%, 68% 100%, 44% 68%, 86% 14%, 30% 60%");
+        background: linear-gradient(135deg, var(--meaning-start), var(--meaning-end));
+        animation-name: lyric-scene-plane;
+        animation-timing-function: ease-in-out;
+    }
+    &::after { @include box(1.7em, 0.62em); border-bottom: 1px dashed var(--meaning-end); border-radius: 50%; animation-name: lyric-scene-plane-trail; }
+}
+@keyframes lyric-scene-plane {
+    0% { opacity: 0; transform: translate(-1.9em, -0.4em) rotate(26deg) scale(0.6); }
+    26% { opacity: 1; transform: translate(-1.25em, -0.75em) rotate(20deg) scale(0.9); }
+    54% { opacity: 1; transform: translate(-0.4em, -1.2em) rotate(-6deg) scale(1); }
+    100% { opacity: 0; transform: translate(1.35em, -2.3em) rotate(-14deg) scale(0.62); }
+}
+@keyframes lyric-scene-plane-trail {
+    0%, 16% { opacity: 0; transform: translate(-90%, -120%) rotate(-10deg) scaleX(0.2); }
+    52% { opacity: 0.75; transform: translate(-72%, -130%) rotate(-12deg) scaleX(1); }
+    100% { opacity: 0; transform: translate(-50%, -150%) rotate(-16deg) scaleX(1.06); }
+}
+
+// The glass turns over and the sand starts again.
+@include scene("sandglass") {
+    &::before {
+        @include shape(0.82em, 1.16em, "0% 0%, 100% 0%, 100% 7%, 90% 8%, 86% 28%, 56% 50%, 86% 72%, 90% 92%, 100% 93%, 100% 100%, 0% 100%, 0% 93%, 10% 92%, 14% 72%, 44% 50%, 14% 28%, 10% 8%, 0% 7%");
+        background: linear-gradient(180deg, var(--meaning-start) 0 7%, transparent 8% 22%, var(--meaning-midpoint) 23% 50%, transparent 51% 68%, var(--meaning-end) 69% 92%, var(--meaning-start) 93%), linear-gradient(#ffffff2e, #ffffff2e);
+        animation-name: lyric-scene-sandglass;
+        animation-timing-function: ease-in-out;
+    }
+    &::after { @include box(0.05em, 0.48em); background: linear-gradient(180deg, var(--meaning-start), transparent); transform-origin: 50% 0%; animation-name: lyric-scene-sand; }
+}
+@keyframes lyric-scene-sandglass {
+    0% { opacity: 0; transform: translate(-50%, -112%) rotate(-180deg) scale(0.6); }
+    38% { opacity: 0.97; transform: translate(-50%, -116%) rotate(8deg) scale(1); }
+    50% { opacity: 0.97; transform: translate(-50%, -116%) rotate(0deg) scale(1); }
+    78% { opacity: 0.93; }
+    100% { opacity: 0; transform: translate(-50%, -122%) rotate(0deg) scale(0.96); }
+}
+@keyframes lyric-scene-sand {
+    0%, 50% { opacity: 0; transform: translate(-50%, -0.77em) scaleY(0.1); }
+    66%, 84% { opacity: 1; transform: translate(-50%, -0.77em) scaleY(1); }
+    100% { opacity: 0; transform: translate(-50%, -0.77em) scaleY(1); }
+}
+
+// A crack runs through.
+@include scene("crack", 50%, 86%) {
+    &::before {
+        @include shape(2.4em, 0.8em, "0% 46%, 14% 30%, 25% 58%, 41% 20%, 55% 70%, 70% 32%, 84% 60%, 100% 40%, 85% 74%, 70% 46%, 55% 90%, 41% 36%, 25% 74%, 14% 44%");
+        background: linear-gradient(90deg, var(--meaning-start), var(--meaning-end) 50%, var(--meaning-start));
+        transform-origin: 0% 50%;
+        animation-name: lyric-scene-crack;
+        animation-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+    }
+    &::after {
+        @include box(1.9em, 0.8em);
+        background: linear-gradient(35deg, var(--meaning-start), var(--meaning-start)) 12% 20% / 0.1em 0.1em no-repeat, linear-gradient(var(--meaning-end), var(--meaning-end)) 38% 70% / 0.08em 0.08em no-repeat,
+            linear-gradient(var(--meaning-start), var(--meaning-start)) 62% 10% / 0.09em 0.09em no-repeat, linear-gradient(var(--meaning-end), var(--meaning-end)) 88% 60% / 0.11em 0.11em no-repeat;
+        animation-name: lyric-scene-rubble;
+        animation-timing-function: $drops;
+    }
+}
+@keyframes lyric-scene-crack {
+    0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.02); }
+    12% { opacity: 1; }
+    34% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+    66% { opacity: 0.85; transform: translate(-50%, -50%) scale(1, 1.2); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.03, 1.3); }
+}
+@keyframes lyric-scene-rubble {
+    0%, 16% { opacity: 0; transform: translate(-50%, -60%) scale(0.7); }
+    34% { opacity: 0.95; transform: translate(-50%, -96%) rotate(-4deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, 70%) rotate(9deg) scale(1.1); }
+}
+
+// A camera, and the flash.
+@include scene("camera") {
+    &::before {
+        @include shape(1.3em, 0.92em, "0% 22%, 26% 22%, 34% 3%, 66% 3%, 74% 22%, 100% 22%, 100% 100%, 0% 100%");
+        background: radial-gradient(circle at 50% 60%, #1f192a 0 13%, var(--meaning-start) 15% 20%, #1f192a 22% 25%, transparent 27%), linear-gradient(170deg, var(--meaning-midpoint), var(--meaning-end));
+        animation-name: lyric-scene-camera;
+    }
+    &::after { @include shape(1.9em, 1.9em, $sparkle); background: radial-gradient(circle closest-side, #ffffff, var(--meaning-start)); animation-name: lyric-scene-flash; }
+}
+@keyframes lyric-scene-camera {
+    0% { opacity: 0; transform: translate(-50%, -100%) scale(0.5); }
+    26% { opacity: 0.97; transform: translate(-50%, -116%) scale(1); }
+    40% { transform: translate(-50%, -112%) scale(0.95); }
+    52% { transform: translate(-50%, -116%) scale(1); }
+    74% { opacity: 0.92; }
+    100% { opacity: 0; transform: translate(-50%, -122%) scale(0.96); }
+}
+@keyframes lyric-scene-flash {
+    0%, 34% { opacity: 0; transform: translate(-22%, -98%) scale(0.05); }
+    44% { opacity: 1; transform: translate(-22%, -98%) rotate(10deg) scale(1); }
+    64%, 100% { opacity: 0; transform: translate(-22%, -98%) rotate(24deg) scale(0.4); }
+}
+
+// Two paw prints, one after the other.
+@include scene("paw") {
+    &::before, &::after {
+        @include box(0.72em);
+        background: radial-gradient(circle at 50% 68%, var(--meaning-end) 0 21%, transparent 24%), radial-gradient(circle at 17% 42%, var(--meaning-start) 0 9%, transparent 12%), radial-gradient(circle at 38% 20%, var(--meaning-start) 0 10%, transparent 13%),
+            radial-gradient(circle at 62% 20%, var(--meaning-start) 0 10%, transparent 13%), radial-gradient(circle at 83% 42%, var(--meaning-start) 0 9%, transparent 12%);
+    }
+    &::before { animation-name: lyric-scene-paw; }
+    &::after { animation-name: lyric-scene-paw-second; }
+}
+@keyframes lyric-scene-paw {
+    0% { opacity: 0; transform: translate(-120%, -106%) rotate(-16deg) scale(1.5); }
+    18% { opacity: 1; transform: translate(-120%, -106%) rotate(-16deg) scale(0.94); }
+    28%, 66% { opacity: 0.95; transform: translate(-120%, -106%) rotate(-16deg) scale(1); }
+    100% { opacity: 0; transform: translate(-120%, -106%) rotate(-16deg) scale(1); }
+}
+@keyframes lyric-scene-paw-second {
+    0%, 32% { opacity: 0; transform: translate(16%, -156%) rotate(14deg) scale(1.5); }
+    48% { opacity: 1; transform: translate(16%, -156%) rotate(14deg) scale(0.94); }
+    58%, 78% { opacity: 0.95; transform: translate(16%, -156%) rotate(14deg) scale(1); }
+    100% { opacity: 0; transform: translate(16%, -156%) rotate(14deg) scale(1); }
+}
+
+// Something pale floats by and looks at you.
+@include scene("ghost") {
+    &::before {
+        @include shape(0.86em, 1.06em, "50% 0%, 72% 5%, 90% 20%, 98% 44%, 100% 100%, 84% 86%, 67% 100%, 50% 86%, 33% 100%, 16% 86%, 0% 100%, 2% 44%, 10% 20%, 28% 5%");
+        background: radial-gradient(circle at 34% 40%, #1f192a 0 7%, transparent 9%), radial-gradient(circle at 66% 40%, #1f192a 0 7%, transparent 9%), linear-gradient(180deg, var(--meaning-start), var(--meaning-end) 130%);
+        animation-name: lyric-scene-ghost;
+        animation-timing-function: ease-in-out;
+    }
+    &::after { @include box(1.2em, 0.3em); border-radius: 50%; background: radial-gradient(circle closest-side, var(--meaning-end), transparent); animation-name: lyric-scene-shade; }
+}
+@keyframes lyric-scene-ghost {
+    0% { opacity: 0; transform: translate(-150%, -84%) rotate(-10deg) scale(0.7); }
+    30% { opacity: 0.8; transform: translate(-84%, -122%) rotate(7deg) scale(1); }
+    60% { opacity: 0.72; transform: translate(-26%, -104%) rotate(-6deg) scale(1.04); }
+    100% { opacity: 0; transform: translate(50%, -146%) rotate(8deg) scale(1.1); }
+}
+@keyframes lyric-scene-shade {
+    0% { opacity: 0; transform: translate(-120%, -10%) scale(0.5); }
+    40% { opacity: 0.6; }
+    100% { opacity: 0; transform: translate(20%, -10%) scale(1.2); }
+}
+
+// A cloud drifts in; what the theme names hangs under it.
+@include scene("cloud") {
+    &::before {
+        @include box(1.7em, 0.92em);
+        background: radial-gradient(circle at 24% 68%, var(--meaning-midpoint) 0 16%, transparent 17.5%), radial-gradient(circle at 44% 44%, var(--meaning-start) 0 22%, transparent 23.5%),
+            radial-gradient(circle at 68% 54%, var(--meaning-start) 0 18%, transparent 19.5%), radial-gradient(circle at 84% 72%, var(--meaning-midpoint) 0 13%, transparent 14.5%), linear-gradient(var(--meaning-midpoint), var(--meaning-midpoint)) 50% 98% / 1.06em 0.34em no-repeat;
+        animation-name: lyric-scene-cloud;
+        animation-timing-function: ease-out;
+    }
+    &::after { animation-name: lyric-scene-under-cloud; }
+}
+@keyframes lyric-scene-cloud {
+    0% { opacity: 0; transform: translate(-105%, -124%) scale(0.86); }
+    34% { opacity: 0.92; }
+    70% { opacity: 0.84; }
+    100% { opacity: 0; transform: translate(-8%, -136%) scale(1.04); }
+}
+@keyframes lyric-scene-under-cloud {
+    0%, 20% { opacity: 0; transform: translate(-80%, -90%) scale(0.5); }
+    46% { opacity: 0.95; transform: translate(-50%, -76%) scale(1); }
+    100% { opacity: 0; transform: translate(10%, 20%) scale(0.8); }
+}
+
+// A star falls across, tail and all.
+@include scene("shootingStar") {
+    &::before {
+        @include shape(2.1em, 0.2em, "0% 50%, 100% 0%, 100% 100%");
+        background: linear-gradient(90deg, transparent, var(--meaning-end) 60%, var(--meaning-start));
+        transform-origin: 100% 50%;
+        animation: lyric-scene-tail var(--meaning-burst-time) cubic-bezier(0.3, 0.2, 0.4, 1) both;
+    }
+    &::after { @include shape(0.5em, 0.5em, $sparkle); background: var(--meaning-start); animation: lyric-scene-head var(--meaning-burst-time) cubic-bezier(0.3, 0.2, 0.4, 1) both; }
+}
+@keyframes lyric-scene-tail {
+    0% { opacity: 0; transform: translate(-3.3em, -2.1em) rotate(20deg) scaleX(0.2); }
+    24% { opacity: 0.95; }
+    62% { opacity: 0.8; transform: translate(-1.9em, -1.55em) rotate(20deg) scaleX(1); }
+    100% { opacity: 0; transform: translate(-0.8em, -1.15em) rotate(20deg) scaleX(0.3); }
+}
+@keyframes lyric-scene-head {
+    0% { opacity: 0; transform: translate(-1.45em, -2.25em) rotate(0deg) scale(0.4); }
+    24% { opacity: 1; }
+    62% { opacity: 1; transform: translate(-0.05em, -1.7em) rotate(120deg) scale(1); }
+    100% { opacity: 0; transform: translate(1.05em, -1.3em) rotate(220deg) scale(0.3); }
+}
+
+// A star swells and throws its light.
+@include scene("starburst") {
+    &::before { @include shape(1.14em, 1.14em, $star); background: $fill; animation-name: lyric-scene-star; }
+    &::after { @include box(1.7em); border-radius: 50%; background: radial-gradient(circle closest-side, transparent 52%, var(--meaning-start) 62%, transparent 74%); animation-name: lyric-scene-shock; }
+}
+@keyframes lyric-scene-star {
+    0% { opacity: 0; transform: translate(-50%, -96%) rotate(-72deg) scale(0.2); }
+    34% { opacity: 1; transform: translate(-50%, -112%) rotate(8deg) scale(1.14); }
+    50% { opacity: 1; transform: translate(-50%, -112%) rotate(0deg) scale(1); }
+    74% { opacity: 0.92; }
+    100% { opacity: 0; transform: translate(-50%, -122%) rotate(0deg) scale(0.86); }
+}
+@keyframes lyric-scene-shock {
+    0%, 14% { opacity: 0; transform: translate(-50%, -91%) scale(0.2); }
+    38% { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(-50%, -91%) scale(1.5); }
+}
+
+// It opens above the word and keeps the rain off.
+@include scene("umbrella", 50%, 32%) {
+    &::before {
+        @include shape(1.9em, 0.8em, "0% 100%, 3% 66%, 14% 34%, 31% 11%, 50% 2%, 69% 11%, 86% 34%, 97% 66%, 100% 100%, 86% 84%, 73% 100%, 61% 84%, 50% 100%, 39% 84%, 27% 100%, 14% 84%");
+        background: linear-gradient(90deg, var(--meaning-end), var(--meaning-start) 28%, var(--meaning-midpoint) 52%, var(--meaning-start) 74%, var(--meaning-end));
+        transform-origin: 50% 100%;
+        animation-name: lyric-scene-umbrella;
+    }
+    &::after { @include box(0.05em, 0.68em); border-radius: 0.03em; background: var(--meaning-start); animation-name: lyric-scene-pole; }
+}
+@keyframes lyric-scene-umbrella {
+    0% { opacity: 0; transform: translate(-50%, -70%) scale(0.14, 1); }
+    30% { opacity: 0.97; transform: translate(-50%, -104%) scale(1.08, 0.94); }
+    44% { transform: translate(-50%, -104%) scale(1); }
+    76% { opacity: 0.93; }
+    100% { opacity: 0; transform: translate(-50%, -118%) scale(0.98); }
+}
+@keyframes lyric-scene-pole {
+    0% { opacity: 0; transform: translate(-50%, -44%); }
+    30%, 76% { opacity: 0.9; transform: translate(-50%, -26%); }
+    100% { opacity: 0; transform: translate(-50%, -42%); }
+}
+
+// The room turns.
+@include scene("dizzy") {
+    &::before, &::after { box-sizing: border-box; border: 1px solid var(--meaning-start); border-radius: 50%; animation-timing-function: linear; }
+    &::before { @include box(1.7em, 0.62em); animation-name: lyric-scene-dizzy; }
+    &::after { @include box(1.2em, 0.44em); border-color: var(--meaning-end); border-style: dashed; animation-name: lyric-scene-dizzy-back; }
+}
+@keyframes lyric-scene-dizzy {
+    0% { opacity: 0; transform: translate(-50%, -190%) rotate(-24deg) scale(0.5); }
+    28% { opacity: 0.9; transform: translate(-46%, -210%) rotate(16deg) scale(1); }
+    62% { opacity: 0.8; transform: translate(-54%, -220%) rotate(-14deg) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -240%) rotate(20deg) scale(1.2); }
+}
+@keyframes lyric-scene-dizzy-back {
+    0% { opacity: 0; transform: translate(-50%, -250%) rotate(28deg) scale(0.5); }
+    28% { opacity: 0.95; transform: translate(-56%, -276%) rotate(-18deg) scale(1); }
+    62% { opacity: 0.8; transform: translate(-44%, -290%) rotate(16deg) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -320%) rotate(-22deg) scale(1.2); }
+}
+
+// Wet paint lands and spreads.
+@include scene("paint") {
+    &::before {
+        @include box(1.5em, 1.1em);
+        background: radial-gradient(circle at 48% 50%, var(--meaning-end) 0 27%, transparent 29%), radial-gradient(circle at 28% 38%, var(--meaning-end) 0 13%, transparent 15%), radial-gradient(circle at 70% 64%, var(--meaning-end) 0 15%, transparent 17%),
+            radial-gradient(circle at 76% 24%, var(--meaning-midpoint) 0 6%, transparent 8%), radial-gradient(circle at 12% 70%, var(--meaning-midpoint) 0 5%, transparent 7%), radial-gradient(circle at 40% 88%, var(--meaning-end) 0 6%, transparent 8%);
+        animation-name: lyric-scene-paint;
+        animation-timing-function: cubic-bezier(0.1, 0.9, 0.3, 1);
+    }
+    &::after { @include box(0.34em, 0.2em); border-radius: 50%; background: #ffffff88; animation-name: lyric-scene-shine; }
+}
+@keyframes lyric-scene-paint {
+    0% { opacity: 0; transform: translate(-50%, -104%) rotate(-10deg) scale(0.1); }
+    16% { opacity: 1; }
+    40% { opacity: 0.95; transform: translate(-50%, -104%) rotate(0deg) scale(1.06); }
+    72% { opacity: 0.88; transform: translate(-50%, -103%) rotate(0deg) scale(1, 1.05); }
+    100% { opacity: 0; transform: translate(-50%, -96%) rotate(0deg) scale(0.98, 1.16); }
+}
+@keyframes lyric-scene-shine {
+    0%, 22% { opacity: 0; transform: translate(-90%, -430%) rotate(-24deg) scale(0.4); }
+    46%, 70% { opacity: 0.9; transform: translate(-90%, -430%) rotate(-24deg) scale(1); }
+    100% { opacity: 0; transform: translate(-90%, -400%) rotate(-24deg) scale(1); }
+}
+
+// Notes ride the lines of a stave.
+@include scene("stave", 50%, 36%) {
+    &::before {
+        @include box(2.3em, 0.62em);
+        background: linear-gradient(180deg, var(--meaning-end) 0 5%, transparent 6% 23%, var(--meaning-end) 24% 28%, transparent 29% 47%, var(--meaning-end) 48% 52%, transparent 53% 71%, var(--meaning-end) 72% 76%, transparent 77% 95%, var(--meaning-end) 96%);
+        animation-name: lyric-scene-stave;
+    }
+    &::after { font-size: 0.86em; animation-name: lyric-scene-note; animation-timing-function: ease-in-out; }
+}
+@keyframes lyric-scene-stave {
+    0% { opacity: 0; transform: translate(-50%, -128%) scaleX(0.1); }
+    30% { opacity: 0.62; transform: translate(-50%, -128%) scaleX(1); }
+    70% { opacity: 0.55; transform: translate(-50%, -128%) skewY(-3deg); }
+    100% { opacity: 0; transform: translate(-50%, -140%) skewY(-6deg); }
+}
+@keyframes lyric-scene-note {
+    0% { opacity: 0; transform: translate(-1.35em, -0.5em) rotate(-14deg) scale(0.7); }
+    24% { opacity: 1; transform: translate(-0.95em, -1.35em) rotate(8deg) scale(1); }
+    46% { opacity: 1; transform: translate(-0.45em, -0.8em) rotate(-8deg) scale(1); }
+    70% { opacity: 1; transform: translate(0.15em, -1.4em) rotate(10deg) scale(1.05); }
+    100% { opacity: 0; transform: translate(0.75em, -1.1em) rotate(-4deg) scale(0.9); }
+}
+
+// A leaf comes down in long swings.
+@include scene("leafFall") {
+    &::before {
+        @include shape(0.62em, 1.02em, $leaf);
+        background: linear-gradient(90deg, var(--meaning-start) 47%, #0003 48% 52%, var(--meaning-end) 53%);
+        transform-origin: 50% -40%;
+        animation-name: lyric-scene-leaf;
+        animation-timing-function: ease-in-out;
+    }
+    &::after {
+        @include shape(0.46em, 0.76em, $leaf);
+        background: linear-gradient(90deg, var(--meaning-midpoint) 47%, #0003 48% 52%, var(--meaning-end) 53%);
+        transform-origin: 50% -40%;
+        animation-name: lyric-scene-leaf-second;
+        animation-timing-function: ease-in-out;
+    }
+}
+@keyframes lyric-scene-leaf {
+    0% { opacity: 0; transform: translate(-1.3em, -2em) rotate(-60deg); }
+    24% { opacity: 1; transform: translate(-0.7em, -1.65em) rotate(52deg); }
+    50% { opacity: 1; transform: translate(-0.8em, -1.05em) rotate(-46deg); }
+    76% { opacity: 0.9; transform: translate(-0.4em, -0.5em) rotate(40deg); }
+    100% { opacity: 0; transform: translate(-0.5em, 0.1em) rotate(-24deg); }
+}
+@keyframes lyric-scene-leaf-second {
+    0% { opacity: 0; transform: translate(0.9em, -1.75em) rotate(54deg); }
+    30% { opacity: 0.95; transform: translate(0.35em, -1.35em) rotate(-48deg); }
+    60% { opacity: 0.95; transform: translate(0.55em, -0.7em) rotate(44deg); }
+    100% { opacity: 0; transform: translate(0.2em, 0.15em) rotate(-30deg); }
+}
+
+// The sun climbs out of its own rays.
+@include scene("sunrise", 50%, 40%) {
+    &::before {
+        @include shape(1.9em, 0.95em, "50% 100%, 0% 90%, 24% 82%, 5% 56%, 32% 66%, 24% 25%, 43% 58%, 50% 0%, 57% 58%, 76% 25%, 68% 66%, 95% 56%, 76% 82%, 100% 90%");
+        background: radial-gradient(circle at 50% 100%, var(--meaning-start) 30%, var(--meaning-end) 78%);
+        transform-origin: 50% 100%;
+        animation-name: lyric-scene-rays;
+    }
+    &::after { @include box(0.92em, 0.46em); border-radius: 0.46em 0.46em 0em 0em; background: linear-gradient(180deg, var(--meaning-start), var(--meaning-end)); transform-origin: 50% 100%; animation-name: lyric-scene-sun; }
+}
+@keyframes lyric-scene-rays {
+    0% { opacity: 0; transform: translate(-50%, -100%) scale(0.2); }
+    40% { opacity: 0.85; transform: translate(-50%, -100%) scale(1); }
+    58% { opacity: 0.6; transform: translate(-50%, -100%) scale(0.9); }
+    76% { opacity: 0.8; transform: translate(-50%, -100%) scale(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -100%) scale(1.16); }
+}
+@keyframes lyric-scene-sun {
+    0% { opacity: 0; transform: translate(-50%, -100%) scale(0.7, 0.05); }
+    34%, 78% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -100%) scale(1.04); }
+}
+
+// Two links meet and hold.
+@include scene("links") {
+    &::before, &::after { @include box(0.92em, 0.5em); box-sizing: border-box; border: 0.1em solid var(--meaning-start); border-radius: 0.25em; animation: lyric-scene-link var(--meaning-burst-time) ease-in-out both; }
+    &::before { --link: -1; }
+    &::after { --link: 1; border-color: var(--meaning-end); }
+}
+@keyframes lyric-scene-link {
+    0% { opacity: 0; transform: translate(calc(-50% + var(--link) * 1.5em), -190%) rotate(calc(var(--link) * 40deg)); }
+    34% { opacity: 1; transform: translate(calc(-50% + var(--link) * 0.28em), -200%) rotate(calc(var(--link) * -6deg)); }
+    46% { opacity: 1; transform: translate(calc(-50% + var(--link) * 0.38em), -200%) rotate(0deg); }
+    74% { opacity: 0.94; transform: translate(calc(-50% + var(--link) * 0.34em), -200%) rotate(0deg); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--link) * 0.34em), -220%) rotate(0deg); }
+}
+
+// A bill or a card is dealt with a flick.
+@include scene("deal") {
+    &::before, &::after { @include box(0.66em, 0.92em); box-sizing: border-box; border: 1px solid var(--meaning-start); border-radius: 0.09em; animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+    &::before { background: linear-gradient(140deg, var(--meaning-end), var(--meaning-midpoint)); animation-name: lyric-scene-card; --card: -1; }
+    &::after {
+        display: grid;
+        place-items: center;
+        background: linear-gradient(140deg, #1f192a, #2c2440);
+        color: var(--meaning-start);
+        font-size: 0.36em;
+        width: 0.99em;
+        height: 1.38em;
+        animation-name: lyric-scene-card;
+        --card: 1;
+    }
+}
+@keyframes lyric-scene-card {
+    0% { opacity: 0; transform: translate(-50%, 20%) rotate(calc(var(--card) * -90deg)) scale(0.6); }
+    36% { opacity: 1; transform: translate(calc(-50% + var(--card) * 45%), -118%) rotate(calc(var(--card) * 13deg)) scale(1); }
+    74% { opacity: 0.95; transform: translate(calc(-50% + var(--card) * 55%), -120%) rotate(calc(var(--card) * 16deg)) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--card) * 67%), -128%) rotate(calc(var(--card) * 20deg)) scale(0.96); }
+}
+
+// A tick, or a cross, drawn in one stroke in a ring.
+@include scene("verdict") {
+    &::before { @include box(1.04em); box-sizing: border-box; border: 1px solid var(--meaning-end); border-radius: 50%; box-shadow: 0 0 0.36em var(--meaning-end); animation-name: lyric-scene-stamp; }
+    &::after { font-size: 0.5em; color: var(--meaning-start); animation-name: lyric-scene-mark; }
+}
+@keyframes lyric-scene-stamp {
+    0% { opacity: 0; transform: translate(-50%, -118%) scale(1.9); }
+    30% { opacity: 1; transform: translate(-50%, -118%) scale(0.92); }
+    42%, 72% { opacity: 0.95; transform: translate(-50%, -118%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -122%) scale(1.06); }
+}
+@keyframes lyric-scene-mark {
+    0%, 16% { opacity: 0; transform: translate(-50%, -127%) rotate(-30deg) scale(0.2); }
+    40% { opacity: 1; transform: translate(-50%, -127%) rotate(6deg) scale(1.2); }
+    54%, 74% { opacity: 1; transform: translate(-50%, -127%) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -134%) rotate(0deg) scale(1); }
+}
+
+// Something dark slides over the light; only the rim is left.
+@include scene("eclipse") {
+    &::before {
+        @include box(1em);
+        border-radius: 50%;
+        background: linear-gradient(130deg, var(--meaning-start), var(--meaning-midpoint));
+        box-shadow: 0 0 0.6em 0.05em var(--meaning-midpoint);
+        animation-name: lyric-scene-corona;
+    }
+    &::after { @include box(0.94em); border-radius: 50%; background: #0b0a14; animation: lyric-scene-shadow var(--meaning-burst-time) ease-in-out both; }
+}
+@keyframes lyric-scene-corona {
+    0% { opacity: 0; transform: translate(-50%, -114%) scale(0.8); }
+    22% { opacity: 1; transform: translate(-50%, -118%) scale(1); }
+    56% { opacity: 0.95; transform: translate(-50%, -118%) scale(1.06); }
+    100% { opacity: 0; transform: translate(-50%, -122%) scale(1); }
+}
+@keyframes lyric-scene-shadow {
+    0% { opacity: 0; transform: translate(60%, -170%); }
+    22% { opacity: 1; transform: translate(20%, -148%); }
+    56%, 72% { opacity: 1; transform: translate(-50%, -122%); }
+    100% { opacity: 0; transform: translate(-96%, -106%); }
+}
+
+// Something is brewing: bubbles rise from the neck of a flask.
+@include scene("potion") {
+    &::before {
+        @include shape(0.94em, 1.08em, "36% 0%, 64% 0%, 64% 7%, 60% 9%, 60% 38%, 98% 88%, 92% 100%, 8% 100%, 2% 88%, 40% 38%, 40% 9%, 36% 7%");
+        background: radial-gradient(circle at 40% 78%, var(--meaning-start) 0 5%, transparent 7%), radial-gradient(circle at 60% 88%, var(--meaning-start) 0 4%, transparent 6%),
+            linear-gradient(180deg, #ffffff44 56%, var(--meaning-midpoint) 58%, var(--meaning-end));
+        animation-name: lyric-scene-flask;
+        animation-timing-function: ease-in-out;
+    }
+    &::after {
+        @include box(0.6em, 0.8em);
+        background: radial-gradient(circle at 50% 84%, var(--meaning-midpoint) 0 13%, transparent 15%), radial-gradient(circle at 24% 48%, var(--meaning-start) 0 9%, transparent 11%), radial-gradient(circle at 72% 18%, var(--meaning-end) 0 11%, transparent 13%);
+        animation-name: lyric-scene-fumes;
+    }
+}
+@keyframes lyric-scene-flask {
+    0% { opacity: 0; transform: translate(-50%, -88%) rotate(0deg) scale(0.5); }
+    28% { opacity: 0.97; transform: translate(-50%, -102%) rotate(-9deg) scale(1); }
+    52% { opacity: 0.97; transform: translate(-50%, -102%) rotate(8deg) scale(1); }
+    74% { opacity: 0.93; transform: translate(-50%, -102%) rotate(-4deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -108%) rotate(0deg) scale(0.96); }
+}
+@keyframes lyric-scene-fumes {
+    0%, 22% { opacity: 0; transform: translate(-50%, -1.5em) scale(0.4); }
+    46% { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(-50%, -2.5em) scale(1.25); }
+}

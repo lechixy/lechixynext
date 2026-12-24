@@ -185,8 +185,27 @@ const motionLabels = {
     boxOpen: "Açılan kutu", giftBox: "Hediye parıltısı", chalk: "Tebeşir izi",
     lossFade: "Dağılan izler", sailFlag: "Korsan bayrağı",
     voiceWave: "Ses dalgası", eraseSweep: "Silgi", dawnLight: "Sabah ışığı", connector: "Işıklı bağlantı",
+    heart: "Atan kalp", kiss: "Öpücük", moonrise: "Ay doğuşu", petalFall: "Düşen yapraklar", downpour: "Sağanak",
+    snowfall: "Kar yağışı", clock: "Saat", coin: "Yazı tura", diceRoll: "Zar atma", siren: "Siren",
+    phone: "Çalan telefon", chat: "Yazıyor…", blink: "Göz kırpma", gem: "Mücevher", heartbreak: "Kırılan kalp",
+    confetti: "Konfeti", crown: "Taç", house: "Ev ışığı", key: "Anahtar", wings: "Kanat çırpma",
+    bullseye: "Tam isabet", tide: "Gelgit", clash: "Kılıç çarpışması", puff: "Duman", tear: "Gözyaşı",
+    toast: "Kadeh tokuşturma", roadRush: "Akan yol", paperPlane: "Kâğıt uçak", sandglass: "Kum saati",
+    crack: "Çatlak", camera: "Flaş", paw: "Pati izi", ghost: "Hayalet", cloud: "Bulut",
+    shootingStar: "Kayan yıldız", starburst: "Yıldız patlaması", umbrella: "Şemsiye", dizzy: "Baş dönmesi",
+    paint: "Boya", stave: "Nota dizeği", leafFall: "Sonbahar yaprağı", sunrise: "Gün doğumu",
+    links: "Zincir halkası", deal: "Dağıtılan kart", verdict: "Mühür", eclipse: "Tutulma", potion: "İksir",
 };
-const motionName = style => motionLabels[style.motion] ?? style.motion ?? "Varsayılan";
+// What the letters do; written after the symbol motion.
+const letterLabels = {
+    explode: "patlar", hop: "zıplar", shiver: "titrer", melt: "erir", float: "süzülür", heartbeat: "kalp gibi atar",
+    tumble: "devrilir", dissolve: "dağılır", flicker: "yanıp söner", gather: "toplanır", part: "ayrılır",
+    swing: "sallanır", wave: "dalgalanır", stretch: "uzar", shake: "sarsılır", sink: "batar", rise: "yükselir",
+    ignite: "tutuşur", flip: "döner", glitch: "bozulur", bloom: "açar", fall: "düşer", breathe: "nefes alır",
+    crumble: "ufalanır", rush: "savrulur", sway: "salınır", shrink: "büzülür",
+};
+const motionName = ({ motion, letters }) => (motionLabels[motion] ?? motion ?? "Varsayılan")
+    + (letters ? " • harfler " + (letterLabels[letters] ?? letters) : "");
 const node = (tag, className = "", value = "") => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -194,8 +213,9 @@ const node = (tag, className = "", value = "") => {
     return element;
 };
 
-function setTheme(element, { colors, symbols, direction, middle, motion }) {
+function setTheme(element, { colors, symbols, direction, middle, motion, letters }) {
     if (motion) element.dataset.symbolMotion = motion;
+    if (letters) element.dataset.letterMotion = letters;
     element.style.setProperty("--meaning-start", colors[0]);
     element.style.setProperty("--meaning-end", colors[1]);
     if (middle) element.style.setProperty("--meaning-middle", middle);
@@ -210,6 +230,28 @@ function symbols() {
     return element;
 }
 
+/** The word cut into letters, each with the values lyricWords.tsx gives it (see _lyricLetters.scss). */
+function shards(word) {
+    const letters = [...new Intl.Segmenter().segment(word)].map(part => part.segment);
+    return letters.map((letter, index) => {
+        if (/^\s+$/u.test(letter)) return letter;
+        const step = index - (letters.length - 1) / 2;
+        const out = letters.length > 1 ? 2 * step / (letters.length - 1) : 0;
+        const chance = Math.random();
+        const values = {
+            "--letter-out": out, "--letter-step": step, "--letter-edge": Math.abs(out),
+            "--letter-along": letters.length > 1 ? index / (letters.length - 1) : 0,
+            "--letter-side": index % 2 ? -1 : 1, "--letter-chance": chance,
+            "--burst-x": out * 0.75 + (Math.random() - 0.5) * 1.1 + "em",
+            "--burst-y": -0.25 - Math.random() * 0.95 + (Math.random() < 0.3 ? 1.1 : 0) + "em",
+            "--burst-spin": (Math.random() - 0.5) * 260 + "deg", "--burst-delay": chance * 40 + "ms",
+        };
+        const element = node("span", "shard", letter);
+        for (const [name, value] of Object.entries(values)) element.style.setProperty(name, value);
+        return element;
+    });
+}
+
 function sampleButton(word, entry) {
     const outer = node("span", "staticEmphasis");
     const button = node("button", "effectWord");
@@ -217,7 +259,9 @@ function sampleButton(word, entry) {
     button.dataset.lyricEffect = word;
     button.setAttribute("aria-label", word + " efektini oynat");
     button.style.setProperty("--word-preview-time", timing.wordPreviewTime + "ms");
-    button.append(node("span", "effectText", word), symbols());
+    const text = node("span", "effectText", entry.style.letters ? "" : word);
+    if (entry.style.letters) text.append(...shards(word));
+    button.append(text, symbols());
     setTheme(outer, entry.style);
     outer.append(button);
     return outer;
