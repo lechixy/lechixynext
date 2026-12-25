@@ -276,7 +276,7 @@
     display: inline-block;
     transform-origin: center 85%;
     // When the line ends, a swollen letter settles back rather than snapping.
-    transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1), filter 400ms ease-out;
+    transition: scale 700ms cubic-bezier(0.3, 0, 0.2, 1), filter 400ms ease-out;
 }
 
 // A held word swells and glows letter by letter. Each letter starts a little after the one before it, grows
@@ -304,7 +304,8 @@
             + 0.1 * var(--glow-more) * var(--glow-up) * var(--glow-up) * (3 - 2 * var(--glow-up)))
         * (1 - var(--glow-gone) * var(--glow-gone) * (3 - 2 * var(--glow-gone))));
 
-    transform: scale(calc(1 + var(--swell)));
+    // Its own property: the keyframes of a theme's letters take over `transform`, and the swell would jump off and on with them.
+    scale: calc(1 + var(--swell));
     transition: none;
     filter: drop-shadow(0 0 max(4px, 0.16em)
         color-mix(in srgb, color-mix(in srgb, var(--home-primary, #aecfff) 60%, #fff) calc(min(1, var(--glow) * 2.6) * 100%), transparent));
@@ -2131,7 +2132,8 @@
     .skeleton span, .gap[data-active="true"] .dots i { animation: none; }
     .panel::before, .controls, .line, .dots, .gap[data-active="true"] .dots,
     .timed[data-following="true"]:not(:focus-visible) .line { transition: none; }
-    .controls, .dots, .gap[data-active="true"] .dots, .line[aria-current="true"] .letter { transform: none; }
+    .controls, .dots, .gap[data-active="true"] .dots { transform: none; }
+    .line[aria-current="true"] .letter { scale: none; }
     .line[aria-current="true"] :is(.word, .accentWord) { top: 0; }
     .dots i { scale: 1; }
     .emphasis,
