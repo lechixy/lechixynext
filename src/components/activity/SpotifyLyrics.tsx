@@ -6,6 +6,7 @@ import {
     PiCircleFill, PiCornersInFill, PiCornersOutFill, PiCubeFocusFill, PiDropHalfFill, PiImageSquareFill, PiQuotesFill, PiSparkleFill,
 } from "react-icons/pi";
 import type { ApiRespond } from "utils/types";
+import { LyricBursts } from "utils/lyricBursts";
 import { getPlainLyricEmphasis, prepareLyricEmphasis, splitLyricEffectWords } from "utils/lyricEmphasis";
 import {
     fetchLyrics, findLyricLine, getPlaybackElapsed, lyricDisplayEnd, lyricParticleSpeed, lyricRows, LyricsRateLimit, readCachedLyrics,
@@ -411,6 +412,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
     const followButton = useRef<HTMLButtonElement>(null);
     const scrollAnimation = useRef<{ stop(): void } | null>(null);
     const rowLag = useRef(new RowLag());
+    const bursts = useRef(new LyricBursts());
     const manualTimer = useRef<number | undefined>(undefined);
     const expectedScroll = useRef(0);
     const currentFocus = useRef(0);
@@ -484,30 +486,19 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
         let lastFrame = performance.now();
         // The measured fill of the sung line, until the line or the layout changes.
         let sweep: { row: HTMLElement; strips: SweepStrip[] } | null = null;
-        let emphasisElement: HTMLElement | null = null;
         let emphasisRow = -1;
         let emphasisIndex = -1;
         let lastBurstTime = -Infinity;
 
-        const showEmphasis = (rowIndex: number, cueIndex: number, remainingMs = 0, burstMs = 0) => {
+        const showEmphasis = (rowIndex: number, cueIndex: number, remainingMs = 0, burst = false) => {
             if (rowIndex === emphasisRow && cueIndex === emphasisIndex) return;
-            if (emphasisElement) {
-                delete emphasisElement.dataset.emphasisActive;
-                delete emphasisElement.dataset.emphasisBurst;
-            }
             emphasisRow = rowIndex;
             emphasisIndex = cueIndex;
-            emphasisElement = cueIndex >= 0
+            const element = cueIndex >= 0
                 ? list.current?.children[rowIndex]?.querySelector<HTMLElement>(`[data-emphasis-index="${cueIndex}"]`) ?? null
                 : null;
-            if (emphasisElement) {
-                emphasisElement.style.setProperty("--meaning-onset-time", `${Math.min(185, remainingMs * 0.48)}ms`);
-                emphasisElement.dataset.emphasisActive = "true";
-                if (burstMs) {
-                    emphasisElement.style.setProperty("--meaning-burst-time", `${burstMs}ms`);
-                    emphasisElement.dataset.emphasisBurst = "true";
-                }
-            }
+            if (element) bursts.current.light(element, remainingMs, burst);
+            else bursts.current.release();
         };
 
         const update = (immediate = false) => {
@@ -550,7 +541,7 @@ function TimedLyrics({ lines, playback: { start, end }, present, onParticleTimin
                     const canBurst = cue.particles && !reduceMotion && remaining >= minimumBurstMs && elapsed - cue.startMs < 140
                         && (now < lastBurstTime || now - lastBurstTime >= minimumBurstSpacingMs);
                     if (canBurst) lastBurstTime = now;
-                    showEmphasis(current, cueIndex, remaining, canBurst ? Math.min(740, remaining * 0.94) : 0);
+                    showEmphasis(current, cueIndex, remaining, Boolean(canBurst));
                 }
             } else {
                 showEmphasis(-1, -1);

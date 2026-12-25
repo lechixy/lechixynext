@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useReducedMotion } from "motion/react";
+import { LyricBursts } from "utils/lyricBursts";
 import { prepareLyricEmphasis } from "utils/lyricEmphasis";
 import { getPlaybackElapsed, splitBackingVocals, type LyricLine, type LyricWord } from "utils/lyrics";
 import type { ApiRespond } from "utils/types";
@@ -665,26 +666,21 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
             if (x <= 0 || y <= 0) return null;
             return { x, y, covered: Math.min(1, (x * y) / Math.max(1, box.width * box.height)) };
         };
-        let activeCue: HTMLElement | null = null;
+        const bursts = new LyricBursts();
         let activeCueUnit = -1;
 
         const showCue = (index: number, now: number) => {
             if (index === activeCueUnit) return;
-            if (activeCue) {
-                delete activeCue.dataset.emphasisActive;
-                delete activeCue.dataset.emphasisBurst;
-            }
             activeCueUnit = index;
-            activeCue = index >= 0 ? items.current[index]?.querySelector<HTMLElement>(`.${lyricStyles.emphasis}`) ?? null : null;
+            const element = index >= 0 ? items.current[index]?.querySelector<HTMLElement>(`.${lyricStyles.emphasis}`) ?? null : null;
             const cue = units[index]?.cue;
-            if (!activeCue || !cue) return;
-            const remaining = cue.endMs - now;
-            activeCue.style.setProperty("--meaning-onset-time", `${Math.min(185, remaining * 0.48)}ms`);
-            activeCue.dataset.emphasisActive = "true";
-            if (cue.particles && !reduceMotion && remaining >= MINIMUM_BURST_MS && now - cue.startMs < 140) {
-                activeCue.style.setProperty("--meaning-burst-time", `${Math.min(740, remaining * 0.94)}ms`);
-                activeCue.dataset.emphasisBurst = "true";
+            if (!element || !cue) {
+                bursts.release();
+                return;
             }
+            const remaining = cue.endMs - now;
+            bursts.light(element, remaining,
+                cue.particles && !reduceMotion && remaining >= MINIMUM_BURST_MS && now - cue.startMs < 140);
         };
 
         const draw = (time: number) => {
@@ -894,6 +890,7 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
                 const item = items.current[index];
                 if (item) {
                     item.hidden = true;
+                    bursts.forget(item);
                     clearOf.delete(item);
                 }
             }
@@ -915,7 +912,9 @@ export function TunnelLyrics({ lines, playback, albumArt, backdrop: backdropMode
             // A restarted loop starts from an empty stage, so no word stays frozen where this one left it.
             for (const index of shown) {
                 const item = items.current[index];
-                if (item) item.hidden = true;
+                if (!item) continue;
+                item.hidden = true;
+                bursts.forget(item);
             }
         };
     }, [units, reduceMotion, backdropMode]);

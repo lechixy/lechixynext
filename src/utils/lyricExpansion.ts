@@ -7,14 +7,16 @@ export const expandedLyricThemes = {
         variants: ["paramparça oldum", "paramparça ettin", "parçalandım", "cam kırıkları", "tuz buz olmak", "tuz buz oldum",
             "tuzla buz olmak", "shatters", "shattered", "shattering", "falling apart", "fallin' apart", "in pieces",
             "broken into pieces", "torn apart", "brittle", "fragments", "kırılgan", "yıkılış", "tahrip izi", "tahrip izleri",
-            "çil yavrusu gibi dağılmak"],
+            "çil yavrusu gibi dağılmak",
+            "breaks", "broke", "breaking", "breakin'", "broken", "kırık", "kırıldı", "kırılıyor"],
         verbs: "parçalan", nounPhrases: [["cam", "kırık kırığ"], ["tahrip", "iz"]],
     },
     submerge: {
         style: { colors: ["#d8fff4", "#658efe"], middle: "#60bcd8", symbols: ["", ""], direction: 1, motion: "submerge", letters: "sink" },
         pairs: [["boğulmak", "drown"], ["derine batmak", "sink below"], ["ters akıntı", "undertow"], ["boğuluyorum", "I’m drowning"]],
         variants: ["drowning", "drowned", "drowns", "sinking", "going under", "drowning in tears",
-            "nefessiz kaldım", "boğulacak gibiyim", "dibe batmak", "dibe battım"],
+            "nefessiz kaldım", "boğulacak gibiyim", "dibe batmak", "dibe battım",
+            "sinks", "sank", "choke", "chokes", "choked", "choking", "chokin'", "sink"],
         verbs: "boğul", nounPhrases: [["ters", "akıntı"]],
     },
     electricity: {
@@ -57,7 +59,8 @@ export const expandedLyricThemes = {
         style: { colors: ["#fff0f0", "#d769aa"], middle: "#f0a8bc", symbols: ["", ""], direction: -1, motion: "stitch", letters: "gather" },
         pairs: [["dikiş", "stitch"], ["iplik", "thread"], ["yarayı dikmek", "stitch up the wound"]],
         variants: ["dikişler", "dikiş izi", "stitches", "stitching", "stitch me together", "sew me up", "stitched together",
-            "ince bir iplik", "pamuk ipliğine bağlı", "hanging by a thread"],
+            "ince bir iplik", "pamuk ipliğine bağlı", "hanging by a thread",
+            "stitched"],
         nouns: "dikiş iplik ipliğ", nounPhrases: [["dikiş", "iz"], ["pamuk", "iplik ipliğ"]],
     },
     rebuff: {
@@ -81,7 +84,8 @@ export const expandedLyricThemes = {
     bloom: {
         style: { colors: ["#fffce0", "#78cc98"], middle: "#ffb8c8", symbols: ["", ""], direction: -1, motion: "sprout", letters: "bloom" },
         pairs: [["çiçek açmak", "bloom"], ["filiz", "sprout"], ["tomurcuk", "flower bud"], ["tohum", "seed"]],
-        variants: ["çiçek açtı", "çiçek açıyorum", "filizlenmek", "yeşermek", "blossoming", "in bloom", "blooming", "bloomed", "sprouting", "seeds"],
+        variants: ["çiçek açtı", "çiçek açıyorum", "filizlenmek", "yeşermek", "blossoming", "in bloom", "blooming", "bloomed", "sprouting", "seeds",
+            "blooms"],
         nouns: "filiz tomurcuk tomurcuğ tohum", verbs: "filizlen yeşer",
     },
     ivy: {
@@ -194,13 +198,15 @@ export const expandedLyricThemes = {
     burial: {
         style: { colors: ["#e8e0ec", "#9c8eb0"], middle: "#b2a4c0", symbols: ["", ""], direction: 1, motion: "gravity", letters: "sink" },
         pairs: [["mezar", "grave"], ["gömülmek", "be buried"], ["toprağa gömmek", "bury"], ["mezarlık", "graveyard"], ["kabir", "tomb"]],
-        variants: ["buried", "burying", "burial", "tombs", "tombstone", "dig a grave", "in the grave", "graves", "kabrim", "gömüldüm"],
+        variants: ["buried", "burying", "burial", "tombs", "tombstone", "dig a grave", "in the grave", "graves", "kabrim", "gömüldüm",
+            "buries"],
         nouns: "mezar mezarlık mezarlığ kabir kabr", verbs: "göm gömül", nounPhrases: [["mezar", "taş"]],
     },
     lament: {
         style: { colors: ["#ece4f8", "#948bcb"], middle: "#afa1d8", symbols: ["", "♪"], direction: 1, motion: "stave", letters: "sink" },
         pairs: [["ağıt", "lament"], ["mersiye", "elegy"], ["yas", "mourning"], ["yas şarkısı", "dirge"]],
-        variants: ["ağıt yakmak", "ağıt yaktım", "ağıtlar", "elegies", "requiem", "mourn", "mourned", "mourning song"],
+        variants: ["ağıt yakmak", "ağıt yaktım", "ağıtlar", "elegies", "requiem", "mourn", "mourned", "mourning song",
+            "mourns"],
         nouns: "ağıt mersiye yas",
     },
     solidarity: {
@@ -219,7 +225,8 @@ export const expandedLyricThemes = {
         style: { colors: ["#fffff0", "#dc94dc"], middle: "#f4d8b8", symbols: ["", ""], direction: -1, motion: "starburst", letters: "flicker" },
         pairs: [["pırıltı", "glitter"], ["parıltı", "shimmer"], ["ışıltı", "gleam"]],
         variants: ["glitters", "glittering", "shimmering", "gleaming", "glint", "glimmer", "sparkle", "sparkles", "sparkling", "glow",
-            "glowing", "glowin'", "shines", "shine", "shining", "shinin'"],
+            "glowing", "glowin'", "shines", "shine", "shining", "shinin'",
+            "shone", "glows", "glowed", "sparkled", "glittered"],
         nouns: "pırıltı parıltı ışıltı", verbs: "parla parılda ışılda",
     },
     locksOfHair: {
@@ -232,7 +239,8 @@ export const expandedLyricThemes = {
         style: { colors: ["#f4ffe0", "#54b8a8"], middle: "#a4e4b4", symbols: ["✚", "·"], direction: -1, motion: "ripple", letters: "breathe" },
         pairs: [["panzehir", "antidote"], ["merhem", "balm"], ["derman", "remedy"], ["çare", "cure"], ["ilaç", "medicine"]],
         variants: ["çâre", "deva", "medication", "antidotes", "remedies", "yaraya merhem", "derdime derman",
-            "derde deva", "ilaç gibi", "heal the wound"],
+            "derde deva", "ilaç gibi", "heal the wound",
+            "cures", "cured", "curing", "curin'"],
         nouns: "panzehir merhem derman çare çâre deva ilaç ilac",
     },
     unspooling: {
@@ -275,7 +283,7 @@ export const expandedLyricThemes = {
     moth: {
         style: { colors: ["#faf4e0", "#a686bd"], middle: "#ccb490", symbols: ["", ""], direction: -1, motion: "wings", letters: "flicker" },
         pairs: [["gece kelebeği", "moth"], ["şem ü pervane", "moth to a flame"], ["aleve koşan pervane", "moth drawn to light"]],
-        variants: ["moths", "pervane gibi", "şem ve pervane", "night moth"], nounPhrases: [["gece", "kelebek kelebeğ"]],
+        variants: ["moths", "pervane", "pervane gibi", "şem ve pervane", "night moth"], nouns: "pervane", nounPhrases: [["gece", "kelebek kelebeğ"]],
     },
     river: {
         style: { colors: ["#e4fff4", "#4e93fd"], middle: "#78d0e0", symbols: ["", ""], direction: -1, motion: "riverFlow", letters: "wave" },
@@ -321,13 +329,15 @@ export const expandedLyricThemes = {
         style: { colors: ["#f0fff8", "#5999dd"], middle: "#a0d8f0", symbols: ["", ""], direction: -1, motion: "sailFlag", letters: "sway" },
         pairs: [["yelken", "sail"], ["yelken açmak", "set sail"], ["tekne dümeni", "helm"], ["gemi enkazı", "shipwreck"]],
         variants: ["yelkenli", "yelkenleri aç", "dümeni kırmak", "dümeni kırdım", "sailing", "sailed", "sail away", "shipwrecked",
-            "karaya oturmak", "karaya oturmuş", "ran aground"],
+            "karaya oturmak", "karaya oturmuş", "ran aground",
+            "sails"],
         nouns: "yelken yelkenli", nounPhrases: [["tekne", "dümen"], ["gemi", "enkaz"]],
     },
     howling: {
         style: { colors: ["#ecf0ff", "#8a8bdc"], middle: "#a8a8dc", symbols: ["", ""], direction: -1, motion: "moonrise", letters: "stretch" },
         pairs: [["kurt uluması", "wolf howl"], ["uluma", "howl"], ["kurt sürüsü", "wolf pack"]],
-        variants: ["wolf", "wolves", "howls", "howling", "howling at the moon", "uluyan kurt", "kurtlar"], nounPhrases: [["kurt", "uluma sürü"]],
+        variants: ["wolf", "wolves", "howls", "howling", "howling at the moon", "uluyan kurt", "kurtlar",
+            "howled"], nounPhrases: [["kurt", "uluma sürü"]],
     },
     afterglow: {
         style: { colors: ["#fff4d8", "#c072ce"], middle: "#f4a08c", symbols: ["", ""], direction: -1, motion: "dawnLight" },
@@ -337,7 +347,8 @@ export const expandedLyricThemes = {
     numbness: {
         style: { colors: ["#f0f4f8", "#8098b3"], middle: "#a8b8c8", symbols: ["○", "·"], direction: 1, motion: "frost", letters: "shrink" },
         pairs: [["hissiz", "numb"], ["hissizleşmek", "go numb"], ["hissizlik", "numbness"], ["ellerim uyuştu", "my hands went numb"]],
-        variants: ["hissizleştim", "hissizleştik", "feel numb", "feeling numb", "gone numb", "numbed", "uyuşmuş eller"],
+        variants: ["hissizleştim", "hissizleştik", "feel numb", "feeling numb", "gone numb", "numbed", "uyuşmuş eller",
+            "numbs", "numbing", "numbin'"],
         nouns: "hissizlik hissizliğ", verbs: "hissizleş",
     },
     history: {
@@ -356,7 +367,8 @@ export const expandedLyricThemes = {
     beginning: {
         style: { colors: ["#f8ffdc", "#50c8c4"], middle: "#a4ecac", symbols: ["", ""], direction: -1, motion: "sunrise", letters: "rise" },
         pairs: [["başlangıç", "start"], ["başlamak", "begin"], ["yeni bir başlangıç", "a fresh start"]],
-        variants: ["başla", "başladı", "başlangıcı", "başından beri", "starts", "started", "starting", "beginning", "from the start", "start again"],
+        variants: ["başla", "başladı", "başlangıcı", "başından beri", "starts", "started", "starting", "beginning", "from the start", "start again",
+            "begins", "began"],
         nouns: "başlangıç başlangıc", verbs: "başla",
     },
     ending: {
@@ -395,7 +407,8 @@ export const expandedLyricThemes = {
     difficulty: {
         style: { colors: ["#fff0d8", "#b582ac"], middle: "#d8a49c", symbols: ["", ""], direction: 1, motion: "crack", letters: "shrink" },
         pairs: [["zor", "difficult"], ["zorluk", "hardship"], ["zor zamanlar", "hard times"], ["zorlanmak", "struggle"]],
-        variants: ["çok zor", "çok zordu", "zorlu", "zor geliyor", "zorluydu", "struggled", "struggling", "hardships", "so hard"],
+        variants: ["çok zor", "çok zordu", "zorlu", "zor geliyor", "zorluydu", "struggled", "struggling", "hardships", "so hard",
+            "struggles"],
         nouns: "zor zorluk zorluğ", verbs: "zorlan",
     },
     book: {
@@ -484,7 +497,8 @@ export const expandedLyricThemes = {
     profanity: {
         style: { colors: ["#fff0c8", "#f84986"], middle: "#ff9874", symbols: ["#", "!"], direction: 1, motion: "interrupted", letters: "glitch" },
         pairs: [["küfür", "profanity"], ["küfretmek", "swear"], ["küfürlü söz", "swear word"]],
-        variants: ["küfürler", "küfrettim", "küfretti", "swear words", "cuss", "cussing", "obscenity"], nouns: "küfür küfr",
+        variants: ["küfürler", "küfrettim", "küfretti", "swear words", "cuss", "cussing", "obscenity",
+            "swearing", "swearin'"], nouns: "küfür küfr",
     },
     bloodline: {
         style: { colors: ["#ffe8e0", "#d3709e"], middle: "#e88e8e", symbols: ["", ""], direction: -1, motion: "links", letters: "heartbeat" },
@@ -496,7 +510,8 @@ export const expandedLyricThemes = {
         pairs: [["özür dilemek", "apologize"], ["özür dilerim", "I’m sorry"], ["özür", "apology"]],
         variants: ["özür diledim", "özür diledin", "özür diliyorum", "özür diliyorsun", "özür diledi", "özür dilerken", "özür dilediğimde",
             "apologise", "apologized", "apologised",
-            "apologizing", "apologising", "apologies", "so sorry"], nouns: "özür özr",
+            "apologizing", "apologising", "apologies", "so sorry",
+            "apologizes"], nouns: "özür özr",
     },
     sit: {
         style: { colors: ["#ecfcf0", "#7a9ab0"], middle: "#b0ccc4", symbols: ["⌟", "·"], direction: 1, motion: "steady", letters: "fall" },
@@ -531,7 +546,8 @@ export const expandedLyricThemes = {
     heat: {
         style: { colors: ["#fff8b8", "#fd4d48"], middle: "#ffa858", symbols: ["", ""], direction: -1, motion: "embers", letters: "wave" },
         pairs: [["ısı", "heat"], ["bunaltıcı sıcak", "stifling heat"], ["sıcak hava dalgası", "heat wave"]],
-        variants: ["heatwave", "heating up", "heat of the moment"], nouns: "ısı",
+        variants: ["heatwave", "heating up", "heat of the moment",
+            "heats", "heated", "heating", "heatin'"], nouns: "ısı",
     },
     inflammation: {
         style: { colors: ["#ffe8d8", "#f2557b"], middle: "#ff7f72", symbols: ["●", "·"], direction: 1, motion: "pulse", letters: "ignite" },
@@ -540,7 +556,8 @@ export const expandedLyricThemes = {
     recline: {
         style: { colors: ["#f0ecff", "#8d8dd2"], middle: "#b0acdc", symbols: ["━", "·"], direction: 1, motion: "steady", letters: "breathe" },
         pairs: [["uzanmak", "lay down"], ["yatmak", "lie down"]],
-        variants: ["lay", "laid", "laying down", "lay beside me", "lay it down", "uzandım", "uzan yanıma"], verbs: "uzan",
+        variants: ["lay", "laid", "laying down", "lay beside me", "lay it down", "uzandım", "uzan yanıma",
+            "lays", "laying", "layin'"], verbs: "uzan",
     },
     skin: {
         style: { colors: ["#fff0e4", "#be7f9b"], middle: "#e8b8a8", symbols: ["·", "·"], direction: -1, motion: "gloss", letters: "breathe" },
@@ -584,7 +601,8 @@ export const expandedLyricThemes = {
     wakeUp: {
         style: { colors: ["#fffbdc", "#e07c9c"], middle: "#ffc494", symbols: ["", ""], direction: -1, motion: "sunrise", letters: "shake" },
         pairs: [["uyan", "wake up"], ["uyandım", "woke up"], ["uyanmak", "awaken"]],
-        variants: ["waking up", "wakes up", "uyandın", "uyandı", "uyandır", "wake me up"], verbs: "uyan uyandır",
+        variants: ["waking up", "wakes up", "uyandın", "uyandı", "uyandır", "wake me up",
+            "wake", "wakes", "woke", "waking", "wakin'"], verbs: "uyan uyandır",
     },
     naked: {
         style: { colors: ["#fcf4ec", "#a48ca8"], middle: "#d8b8b4", symbols: ["◌", "·"], direction: 1, motion: "unravel" },
@@ -594,12 +612,14 @@ export const expandedLyricThemes = {
     dress: {
         style: { colors: ["#fff0f4", "#a37ee2"], middle: "#d8a8d8", symbols: ["∿", "✧"], direction: -1, motion: "sweep", letters: "sway" },
         pairs: [["elbise", "dress"], ["süslenmek", "dress up"], ["giyinmek", "get dressed"]],
-        variants: ["dresses", "dressed up", "in a dress", "giyindim", "gece elbisesi"], nouns: "elbise", verbs: "giyin", nounPhrases: [["gece", "elbise"]],
+        variants: ["dresses", "dressed up", "in a dress", "giyindim", "gece elbisesi",
+            "dressed", "dressing", "dressin'"], nouns: "elbise", verbs: "giyin", nounPhrases: [["gece", "elbise"]],
     },
     watch: {
         style: { colors: ["#f0fcff", "#7c93cf"], middle: "#a4c0e4", symbols: ["", ""], direction: -1, motion: "blink" },
         pairs: [["izlemek", "watch"], ["izledim", "I watched"], ["seyretmek", "look on"]],
-        variants: ["izledi", "izledin", "watching", "watched", "beni izle", "watch me"], verbs: "izle seyret",
+        variants: ["izledi", "izledin", "watching", "watched", "beni izle", "watch me",
+            "watches"], verbs: "izle seyret",
     },
     side: {
         style: { colors: ["#f0f8ff", "#9785e0"], middle: "#b4b8ec", symbols: ["‹", "·"], direction: -1, motion: "converge", letters: "rush" },
@@ -666,5 +686,122 @@ export const expandedLyricThemes = {
     connector: {
         style: { colors: ["#e8fcff", "#9898f8"], middle: "#b0c8ff", symbols: ["", ""], direction: -1, motion: "connector" },
         pairs: [], variants: ["to"], particles: false,
+    },
+    different: {
+        style: { colors: ["#eafff4", "#c07cf0"], middle: "#8fd8f0", symbols: ["◆", "◇"], direction: -1, motion: "facets", letters: "flip" },
+        pairs: [["farklı", "different"]],
+        variants: ["farklılık", "bambaşka", "differently", "not the same"],
+        nouns: "farklı",
+    },
+    guilt: {
+        style: { colors: ["#ffe0d8", "#a884d8"], middle: "#f08a98", symbols: ["", ""], direction: 1, motion: "siren", letters: "shiver" },
+        pairs: [["suçlu", "the guilty one"], ["suç", "crime"]],
+        variants: ["suçsuz", "suçsuzum", "suçsuzsun", "suçüstü", "crimes", "criminal",
+            "blame", "blames", "blamed", "blaming", "blamin'"],
+        nouns: "suç",
+    },
+    inTheRight: {
+        style: { colors: ["#f0ffd8", "#45b8a0"], middle: "#94e0b0", symbols: ["", "✓"], direction: -1, motion: "bullseye", letters: "rise" },
+        pairs: [["haklı", "you're right"]],
+        variants: ["haklılık", "haklılar", "i'm right"],
+        nouns: "haklı",
+    },
+    laughter: {
+        style: { colors: ["#fffad0", "#ff8a78"], middle: "#ffd070", symbols: ["", ""], direction: -1, motion: "confetti", letters: "swing" },
+        pairs: [["gülmek", "laugh"], ["gülümsemek", "smile"]],
+        variants: ["kahkaha", "laughs", "laughed", "laughing", "laughter", "smiles", "smiled", "smiling"],
+        nouns: "kahkaha", verbs: "gül gülümse",
+    },
+    favour: {
+        style: { colors: ["#fff4d0", "#c084dc"], middle: "#ecc46c", symbols: ["", "✦"], direction: -1, motion: "crown", letters: "rise" },
+        pairs: [["iltimas", "special treatment"]],
+        variants: ["iltimaslı", "favoritism", "favouritism"],
+        nouns: "iltimas",
+    },
+    putOut: {
+        style: { colors: ["#ffe8c8", "#8c94b8"], middle: "#c0a8b0", symbols: ["", ""], direction: 1, motion: "puff", letters: "flicker" },
+        pairs: [["söndür", "put out the fire"], ["sönmek", "burn out"]],
+        variants: ["sönük", "extinguish", "extinguished"],
+        verbs: "sön söndür",
+    },
+    gratitude: {
+        style: { colors: ["#fff0e0", "#e878a4"], middle: "#ffb494", symbols: ["", ""], direction: -1, motion: "heart", letters: "bloom" },
+        pairs: [["sağ ol", "thank you"], ["sağ olsun", "thanks to you"]],
+        variants: ["sağ olun", "sağ olsunlar", "sağ olasın", "sağol", "sağolun", "sağolsun", "teşekkür", "teşekkürler", "teşekkür ederim", "thanks",
+            "thank", "thanked", "thanking", "thankin'", "thankful"],
+        nouns: "teşekkür",
+    },
+    istanbul: {
+        style: { colors: ["#e4fcff", "#f08894"], middle: "#84c8e4", symbols: ["", ""], direction: -1, motion: "tide", letters: "float" },
+        pairs: [["istanbul", "constantinople"], ["istanbul boğazı", "bosphorus"]],
+        variants: ["îstanbul", "istânbul", "istanbul'da", "istanbul'dan", "istanbul'a", "istanbul'u", "istanbul'un", "istanbul'um", "istanbul'lu", "istanbul'luyum", "istanbul'dayım", "istanbul'dasın", "istanbul'sun", "îstanbul'da", "îstanbul'dan", "îstanbul'a", "îstanbul'u", "îstanbul'un", "îstanbul'um", "îstanbul'lu", "îstanbul'luyum", "îstanbul'dayım", "îstanbul'dasın", "îstanbul'sun", "istânbul'da", "istânbul'dan", "istânbul'a", "istânbul'u", "istânbul'un", "istânbul'um", "istânbul'lu", "istânbul'luyum", "istânbul'dayım", "istânbul'dasın", "istânbul'sun", "boğaziçi"],
+        nouns: "istanbul îstanbul istânbul boğaziçi",
+    },
+    random: {
+        style: { colors: ["#f4ecff", "#50b4d8"], middle: "#b4b0fc", symbols: ["", ""], direction: -1, motion: "diceRoll", letters: "hop" },
+        pairs: [["rastgele", "at random"]],
+        variants: ["rasgele", "gelişigüzel", "randomly"],
+        nouns: "rastgele",
+    },
+    encounter: {
+        style: { colors: ["#fff0f4", "#7c98f0"], middle: "#f4a8d0", symbols: ["○", "○"], direction: -1, motion: "converge", letters: "gather" },
+        pairs: [["rastlamak", "come across"], ["rast gelmek", "bump into"]],
+        variants: ["rast geldim", "rast geldik", "ran into you"],
+        verbs: "rastla",
+    },
+    acceptance: {
+        style: { colors: ["#f0ffe4", "#4cb4b4"], middle: "#a8e4a0", symbols: ["", "✓"], direction: -1, motion: "verdict", letters: "hop" },
+        pairs: [["kabul", "accept"], ["kabul etmek", "i accept"]],
+        variants: ["kabulüm", "kabulün", "kabulü", "kabulümsün", "kabulleniş", "accepts", "accepted", "accepting", "acceptance"],
+        verbs: "kabullen",
+    },
+    objection: {
+        style: { colors: ["#ffe8d0", "#e85478"], middle: "#ff9c78", symbols: ["", "!"], direction: 1, motion: "clash", letters: "shake" },
+        pairs: [["itiraz", "objection"]],
+        variants: ["itiraz etmek", "i object"],
+        nouns: "itiraz",
+    },
+    victory: {
+        style: { colors: ["#fff8d0", "#e8943c"], middle: "#fcc858", symbols: ["✦", "✦"], direction: -1, motion: "crown", letters: "hop" },
+        pairs: [["zafer", "victory"]],
+        variants: ["muzaffer", "victorious", "triumph"],
+        nouns: "zafer",
+    },
+    words: {
+        style: { colors: ["#f0f4ff", "#8c80e4"], middle: "#a8b8f4", symbols: ["", ""], direction: -1, motion: "calligraphy", letters: "wave" },
+        pairs: [["sözler", "lyrics"], ["söz", "my word"]],
+        variants: ["sözlerin", "sözlerine"],
+        nouns: "söz",
+    },
+    comeHere: {
+        style: { colors: ["#fff0dc", "#e06c9c"], middle: "#f8b488", symbols: ["", ""], direction: -1, motion: "footsteps", letters: "rush" },
+        pairs: [["gel", "come to me"]],
+        variants: ["gelsene", "gel bana", "come here",
+            "come", "comes", "came", "coming", "comin'"],
+    },
+    swimming: {
+        style: { colors: ["#e0fff8", "#38a8e8"], middle: "#78dce8", symbols: ["", ""], direction: -1, motion: "ripple", letters: "float" },
+        pairs: [["yüzmek", "swim"], ["benimle yüz", "swim with me"]],
+        variants: ["swims", "swam", "swum", "swimming", "swimmin'", "swimmer", "swimmers", "yüzüyorum", "yüzüyorsun", "yüzüyor", "yüzüyoruz", "yüzerken",
+            "yüzdüm", "yüzdük", "yüzelim", "yüzmeye", "yüzmeyi", "yüzücü"],
+    },
+    ignoring: {
+        style: { colors: ["#f0f0fc", "#9c98c4"], middle: "#c4c0e0", symbols: ["", ""], direction: 1, motion: "eraseSweep", letters: "dissolve" },
+        pairs: [["görmezden gel", "ignore"], ["umursama", "pay no mind"], ["yok say", "ignore me"]],
+        variants: ["ignores", "ignored", "ignoring", "ignorin'", "görmezden gelme", "görmezden geldin", "görmezden geldim", "görmezden geliyor", "görmezden geliyorsun",
+            "görmezden geliyorum", "umursamaz", "umursamadın", "umursamıyor", "umursamıyorsun", "umursamıyorum", "aldırma", "aldırmıyorsun", "aldırmıyorum",
+            "yok sayma", "yok saydın", "yok sayıyorsun"],
+    },
+    cycling: {
+        style: { colors: ["#f4ffdc", "#48b8a0"], middle: "#a0e0a0", symbols: ["↻", "·"], direction: -1, motion: "spin", letters: "rush" },
+        pairs: [["pedal çevir", "pedal"], ["bisiklet", "bicycle"]],
+        variants: ["pedals", "pedaled", "pedalled", "pedaling", "pedalling", "pedalin'", "bike", "bikes", "biking", "bikin'", "bicycles", "pedala bas", "pedal çeviriyorum"],
+        nouns: "bisiklet pedal",
+    },
+    pulling: {
+        style: { colors: ["#ffeed8", "#e87898"], middle: "#f8b0a0", symbols: ["", ""], direction: -1, motion: "converge", letters: "gather" },
+        pairs: [["çek", "pull"], ["kendine çek", "pull me closer"]],
+        variants: ["pulls", "pulled", "pulling", "pullin'", "pull me in", "tug", "tugs", "tugged", "tugging", "tuggin'"],
+        verbs: "çek",
     },
 } as const satisfies Record<string, LyricThemeEntry>;

@@ -59,6 +59,7 @@ const classicSamples = {
 };
 
 compileLyricsModule("lyricEmphasis");
+compileLyricsModule("lyricBursts");
 const { themes, aliases, getPlainLyricEmphasis } = loadLyricsModule("lyricEmphasis");
 const { lyricThemes, expandedLyricThemes: nestedExpansion } = loadLyricsModule("lyricThemes");
 const expansion = nestedExpansion ?? (moduleSources.lyricExpansion && loadLyricsModule("lyricExpansion").expandedLyricThemes) ?? {};
