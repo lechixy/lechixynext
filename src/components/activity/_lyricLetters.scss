@@ -14,7 +14,7 @@
 // The app reads values that are sums of these times a number, so keep to `calc(a + b * var(--letter-…))`.
 
 @mixin letters($name, $extra: 0ms, $delay: 0ms, $origin: 50% 85%) {
-    .line[aria-current="true"] [data-letter-motion="#{$name}"][data-emphasis-burst="true"] :is(.letter, .shard),
+    .line [data-letter-motion="#{$name}"][data-emphasis-burst="true"] :is(.letter, .shard),
     [data-letter-motion="#{$name}"] .effectWord[data-word-preview="true"] :is(.letter, .shard) {
         animation: lyric-letters-#{$name} calc(var(--meaning-burst-time, 700ms) + var(--letter-extra, #{$extra})) $delay both;
         transform-origin: $origin;
@@ -270,6 +270,6 @@ $blast: cubic-bezier(0.1, 0.8, 0.25, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .line[aria-current="true"] [data-letter-motion][data-emphasis-burst="true"][data-emphasis-burst] :is(.letter, .shard),
+    .line [data-letter-motion][data-emphasis-burst="true"][data-emphasis-burst] :is(.letter, .shard),
     [data-letter-motion][data-letter-motion] .effectWord[data-word-preview="true"] :is(.letter, .shard) { animation: none; }
 }

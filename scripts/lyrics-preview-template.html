@@ -160,6 +160,7 @@ function lyricsModule(name) {
     return exports;
 }
 const { getPlainLyricEmphasis, prepareLyricEmphasis, getLyricTheme } = lyricsModule("lyricEmphasis");
+const { LyricBursts } = lyricsModule("lyricBursts");
 const results = document.querySelector("#results");
 const filter = document.querySelector("#filter");
 const motion = document.querySelector("#motion");
@@ -455,11 +456,10 @@ let activeLayer;
 let activeDemo;
 let demoStart;
 let lastBurst;
+const bursts = new LyricBursts();
 
 function clearCue() {
-    if (!activeLayer) return;
-    delete activeLayer.dataset.emphasisActive;
-    delete activeLayer.dataset.emphasisBurst;
+    bursts.release();
     activeLayer = undefined;
 }
 
@@ -494,14 +494,10 @@ function playDemo(now) {
         if (cue) {
             activeLayer = cue.layer;
             const remaining = cue.endMs - elapsed;
-            activeLayer.style.setProperty("--meaning-onset-time", Math.min(185, remaining * .48) + "ms");
-            activeLayer.dataset.emphasisActive = "true";
-            if (cue.particles && !reducedMotion.matches && remaining >= timing.minimumBurstMs
-                && elapsed - cue.startMs < 140 && elapsed - lastBurst >= timing.minimumBurstSpacingMs) {
-                lastBurst = elapsed;
-                activeLayer.style.setProperty("--meaning-burst-time", Math.min(740, remaining * .94) + "ms");
-                activeLayer.dataset.emphasisBurst = "true";
-            }
+            const canBurst = cue.particles && !reducedMotion.matches && remaining >= timing.minimumBurstMs
+                && elapsed - cue.startMs < 140 && elapsed - lastBurst >= timing.minimumBurstSpacingMs;
+            if (canBurst) lastBurst = elapsed;
+            bursts.light(activeLayer, remaining, canBurst);
         }
     }
     demoFrame = window.requestAnimationFrame(playDemo);
