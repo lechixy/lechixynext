@@ -62,8 +62,8 @@ export const lyricThemes = {
     },
     unfinished: {
         style: { colors: ["#ffe3e8", "#a085ce"], middle: "#d2a0cc", symbols: ["━", "━"], direction: 1, motion: "interrupted", letters: "part" },
-        pairs: [["yarım kaldık", "we never finished"]],
-        variants: ["yarım kaldı"],
+        pairs: [["yarım kaldık", "we never finished"], ["noksan", "incomplete"], ["eksik", "lacking"]],
+        variants: ["yarım kaldı", "noksanlık", "eksiklik", "unfinished"], nouns: "noksan noksanlık noksanlığ eksik eksiğ eksiklik eksikliğ",
     },
     // Recovery
     healing: {
@@ -288,9 +288,10 @@ export const lyricThemes = {
     // Memory
     memory: {
         style: { colors: ["#fff4d8", "#b98b5b"], middle: "#e2bf8c", symbols: ["✧", "·"], direction: 1, motion: "frame", letters: "dissolve" },
-        pairs: [["hatıra", "memory"], ["unutma", "don’t forget"], ["dün", "yesterday"], ["eskiden", "back then"], ["iz bıraktın", "you left a mark"]],
-        variants: ["hatıralar", "memories", "unutmayın", "iz bıraktı", "yadigâr", "yadigar", "keepsake", "keepsakes"],
-        nouns: "hatıra yadigâr yadigar",
+        pairs: [["hatıra", "memory"], ["unutma", "don’t forget"], ["dün", "yesterday"], ["eskiden", "back then"], ["iz bıraktın", "you left a mark"], ["hatırla", "remember"], ["hatırlat", "remind"]],
+        variants: ["hatıralar", "memories", "unutmayın", "iz bıraktı", "yadigâr", "yadigar", "keepsake", "keepsakes",
+            "remembers", "remembered", "remembering", "rememberin'", "reminds", "reminded", "reminding", "reminder"],
+        nouns: "hatıra yadigâr yadigar", verbs: "hatırla hatırlat hatırlan",
     },
     forget: {
         style: { colors: ["#eeeaff", "#948ec1"], middle: "#b5afd6", symbols: ["", ""], direction: 1, motion: "lossFade", letters: "dissolve" },
@@ -745,7 +746,7 @@ export const lyricThemes = {
         pairs: [["hayat", "life"], ["yaşam", "living"], ["ömür", "lifetime"], ["hayatım boyunca", "all my life"], ["hayatta", "alive"]],
         variants: ["hayatım", "hayatımda", "ömür boyu", "ömrüm", "ömrünün sonuna kadar", "a whole lifetime", "my life", "new life", "lives",
             "live", "lived"],
-        nouns: "hayat yaşam ömür ömr",
+        nouns: "hayat yaşam ömür ömr", verbs: "yaşa yaşat",
     },
     drug: {
         style: { colors: ["#f4e4ff", "#997afe"], middle: "#c08ffe", symbols: ["", ""], direction: 1, motion: "dizzy", letters: "glitch" },

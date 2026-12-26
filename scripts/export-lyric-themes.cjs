@@ -126,6 +126,9 @@ for (const line of [
     "pedalling, pulling me closer, beni kendine çekiyorsun",
     "yine yeniden, burning and hurting, goin' down",
     "bisikletim, yüzüyorum, neyse ki geldin",
+    "ihtimal, ihtimaller, ihtimallerde, olasılığı", "yaşıyor, yaşıyoruz, yaşlı", "hatırla, hatırlat bana, remember me",
+    "noksan bir şey, eksiğim", "eteği belinde, mini eteğin, sarısan", "lele lele, leleee yar", "ayyy vayyy, ayy vayy be, vaay dedi",
+    "yaandım anam, aşkımm benim, saat kaç, şiir gibi, kanaat ettim", "I feel good, been so cool, off the hook, will tell", "öppp, gellll, vaaayyy, oyyy",
     "", "   ", "...", "la la la",
 ]) lines.add(line);
 const sampleLines = [...lines];

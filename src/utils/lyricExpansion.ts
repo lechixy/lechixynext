@@ -611,9 +611,9 @@ export const expandedLyricThemes = {
     },
     dress: {
         style: { colors: ["#fff0f4", "#a37ee2"], middle: "#d8a8d8", symbols: ["∿", "✧"], direction: -1, motion: "sweep", letters: "sway" },
-        pairs: [["elbise", "dress"], ["süslenmek", "dress up"], ["giyinmek", "get dressed"]],
-        variants: ["dresses", "dressed up", "in a dress", "giyindim", "gece elbisesi",
-            "dressed", "dressing", "dressin'"], nouns: "elbise", verbs: "giyin", nounPhrases: [["gece", "elbise"]],
+        pairs: [["elbise", "dress"], ["etek", "skirt"], ["süslenmek", "dress up"], ["giyinmek", "get dressed"]],
+        variants: ["dresses", "dressed up", "in a dress", "giyindim", "gece elbisesi", "mini etek", "skirts", "miniskirt",
+            "dressed", "dressing", "dressin'"], nouns: "elbise etek eteğ", verbs: "giyin", nounPhrases: [["gece", "elbise"], ["mini", "etek eteğ"]],
     },
     watch: {
         style: { colors: ["#f0fcff", "#7c93cf"], middle: "#a4c0e4", symbols: ["", ""], direction: -1, motion: "blink" },
@@ -739,9 +739,9 @@ export const expandedLyricThemes = {
     },
     random: {
         style: { colors: ["#f4ecff", "#50b4d8"], middle: "#b4b0fc", symbols: ["", ""], direction: -1, motion: "diceRoll", letters: "hop" },
-        pairs: [["rastgele", "at random"]],
-        variants: ["rasgele", "gelişigüzel", "randomly"],
-        nouns: "rastgele",
+        pairs: [["rastgele", "at random"], ["ihtimal", "possibility"], ["olasılık", "probability"]],
+        variants: ["rasgele", "gelişigüzel", "randomly", "possibilities", "probabilities"],
+        nouns: "rastgele ihtimal olasılık olasılığ",
     },
     encounter: {
         style: { colors: ["#fff0f4", "#7c98f0"], middle: "#f4a8d0", symbols: ["○", "○"], direction: -1, motion: "converge", letters: "gather" },

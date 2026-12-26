@@ -136,7 +136,7 @@ const aliases: Record<ClassicTheme, string> = {
     goodbye: "goodbye|goodbyes|good bye|bye|farewell|elveda|hoşça kal|hoşçakal|güle güle|veda|vedalaşmak",
     death: "died|die|dying|dead|death|öldü|öldüm|öldün|ölür|ölmek|ölüm|ölü|ölüyorum|öldürmek|öldürdüm|öldürdün|öldürdü|killed|geber|gebermek|geberdi|kill|kills|killing|killin'|dies",
     cops: "cop|cops|police|polis|polisler|polislerim|polislerce",
-    surprise: "ay|ayy|ayyy|hey|wow|whoa|no way|vay|vay be|vayy|oha|aman|yuh",
+    surprise: "ay|ayy|ayyy|hey|wow|whoa|no way|vay|vay be|vayy|oy|uy|oha|aman|yuh",
     disgust: "ew|eww|yuck|ugh|ıyy|ıy|iğrenç|iğreniyorum|tiksinti|tiksindim|nasty|gross|pis",
     lie: "lie|lies|lied|lying|liar|yalan|yalanlar|yalanın|yalancı|yalan söyle|yalan söyledin",
     baby: "baby|babe|babies|bebeğim|bebeğime|bebek",
@@ -199,7 +199,7 @@ const aliases: Record<ClassicTheme, string> = {
     blue: "mavi|lacivert|blue|navy blue|sky blue",
     red: "kırmızı|al renk|red|scarlet|crimson",
     green: "yeşil|green",
-    yellow: "sarı|yellow",
+    yellow: "sarı|sarısan|yellow",
     purple: "mor|purple",
     orange: "turuncu|orange|amber",
     white: "beyaz|ak renk|white|ivory",
@@ -216,7 +216,7 @@ const aliases: Record<ClassicTheme, string> = {
     hero: "hero|heroes|heroine|kahraman|kahramanlar|kahramanlık",
     stars: "star|stars|starlight|yıldız|yıldızlar|yıldız ışığı",
     zero: "zero|sıfır",
-    song: "song|songs|şarkı|şarkılar|tune|tunes|ezgi|melody|melodi",
+    song: "song|songs|şarkı|şarkılar|tune|tunes|ezgi|melody|melodi|lele|le le|le le le|ley ley|leyley",
     dance: "dance|dances|dancing|danced|dance with me|dans|dans et|dans ediyor|benimle dans et|oyna",
 };
 
@@ -242,6 +242,18 @@ const closingApostrophe = /^['’ʼ‘](?![\p{L}\p{M}])/u;
 const comma = /[,،，]/u;
 const vowel = /[aeıioöuüâîû]/u;
 const repeatedLetters = /(\p{L})\1+/gu;
+/** Doubles that English does not spell, so two letters are enough to hear them as sung: “yaandım”, “aşkımm”. */
+const sungVowels = /^(?:aa|ıı|ii|öö|uu|üü)$/u;
+const sungEndings = /^(?:çç|hh|kk|mm|şş|vv|yy)$/u;
+
+/**
+ * Whether a letter written more than once is held by the singer. `next` is the letter after it, "" at the word's end.
+ * “-aat” is how words like “kanaat” are spelled.
+ */
+function isHeld(run: string, next: string, atLineEnd: boolean) {
+    return run.length > 2 || (run.length === 2 && ((atLineEnd && vowel.test(run[0]))
+        || (sungVowels.test(run) && !(run === "aa" && next === "t")) || (!next && sungEndings.test(run))));
+}
 
 /** English “-in'” with the g dropped, as in “dyin'”, “pretendin'”, “thinkin'”. */
 const droppedG = /^\p{L}{2,}in$/u;
@@ -394,7 +406,7 @@ for (const [theme, entry] of addedThemes) {
     for (const [prefix, stems] of entry.nounPhrases ?? []) addNounPhrase(theme, prefix, stems);
 }
 
-const frontHarmony = new Set(["alkol", "haps", "hayal", "hayâl", "helal", "helâl", "kabr", "kalp", "kalb", "kristal", "saat", "vakt", "yar", "yâr"]);
+const frontHarmony = new Set(["alkol", "haps", "hayal", "hayâl", "helal", "helâl", "ihtimal", "kabr", "kalp", "kalb", "kristal", "saat", "vakt", "yar", "yâr"]);
 
 function harmony(stem: string) {
     const last = /[aeıioöuüâîû](?=[^aeıioöuüâîû]*$)/u.exec(stem)?.[0] ?? "a";
@@ -622,7 +634,8 @@ function turkishMatch(words: string[]): Theme | undefined {
 }
 
 function sungSpellings(word: string, atLineEnd: boolean) {
-    const stretched = Array.from(word.matchAll(repeatedLetters)).filter(([run]) => run.length > 2 || (atLineEnd && vowel.test(run[0])));
+    const stretched = Array.from(word.matchAll(repeatedLetters))
+        .filter(({ 0: run, index }) => isHeld(run, word.charAt(index! + run.length), atLineEnd));
     if (!stretched.length) return [];
     // Keep a possible lexical double, as in “saaatler” → “saatler”.
     const shorten = (doubled?: RegExpMatchArray) => {
@@ -642,7 +655,7 @@ function canStretch(spelling: string, canonical: string, atLineEnd: boolean) {
     const letters = Array.from(canonical.matchAll(/(.)\1*/gu), match => match[0]);
     return runs.length === letters.length && runs.every((run, index) => {
         const expected = letters[index];
-        return run === expected || (run.startsWith(expected) && (run.length > 2 || (atLineEnd && vowel.test(run[0]))));
+        return run === expected || (run.startsWith(expected) && isHeld(run, runs[index + 1]?.[0] ?? "", atLineEnd));
     });
 }
 
